@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Java &mdash; Assunto 07 &mdash; Segurança em APIs REST (JWT e Spring Security)</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:          #f0f0f5;
+  --surface:     #ffffff;
+  --border:      #d8d5e8;
+  --accent:      #8d62ff;
+  --accent2:     #00c896;
+  --text:        #1a1730;
+  --muted:       #7a748f;
+  --green:       #155e35;
+  --green-bg:    #d6f5e5;
+  --green-border:#6edaa8;
+  --red:         #7a1f1f;
+  --red-bg:      #fde8e8;
+  --red-border:  #f0a0a0;
+  --radius:      10px;
+  --glow:        0 0 18px rgba(141,98,255,0.15);
+  --grad:        linear-gradient(270deg, #8d62ff 53.6%, #00ffbc 98.32%);
+  --surface2:    #f7f5ff;
+  --mint:        #00c896;
+  --danger:      #d63030;
+  --warn:        #d48a00;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Space Grotesk', sans-serif;
+  min-height: 100vh;
+  padding: 0 0 60px;
+  background-image:
+    radial-gradient(ellipse 70% 40% at 50% -10%, rgba(141,98,255,0.08) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 30% at 80% 110%, rgba(0,200,150,0.06) 0%, transparent 70%);
+}
+header {
+  text-align: center;
+  padding: 36px 20px 28px;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  background: var(--surface);
+  box-shadow: 0 2px 16px rgba(141,98,255,0.07);
+}
+header::after {
+  content: '';
+  position: absolute;
+  bottom: -1px; left: 50%; transform: translateX(-50%);
+  width: 120px; height: 2px;
+  background: linear-gradient(90deg, transparent, #8d62ff, transparent);
+}
+.header-logo { height: 48px; margin-bottom: 14px; display: block; margin-left: auto; margin-right: auto; }
+.logo {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(1.4rem, 3.5vw, 2.2rem);
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  background: var(--grad);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.logo span { opacity: 0.6; }
+.subtitle { color: var(--muted); font-size: .85rem; margin-top: 6px; letter-spacing: 0.06em; text-transform: uppercase; }
+.header-badge {
+  display: inline-block; margin-top: 12px; padding: 4px 16px; border-radius: 99px;
+  font-size: 11px; font-weight: 600; font-family: 'JetBrains Mono', monospace;
+  background: linear-gradient(270deg, rgba(141,98,255,.15), rgba(0,255,188,.1));
+  border: 1px solid rgba(141,98,255,.3); color: var(--accent); letter-spacing: .06em;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+
+/* ── AULA TABS ── */
+.aula-bar {
+  display: flex; gap: 4px; margin-bottom: 1.5rem;
+  background: var(--text); border-radius: 14px; padding: 6px;
+  box-shadow: 0 4px 20px rgba(26,23,48,0.18);
+}
+.aula-tab {
+  flex: 1; padding: 12px 20px; border-radius: 10px; border: none;
+  background: transparent; color: rgba(255,255,255,0.45); cursor: pointer;
+  font-size: 14px; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+  transition: all .2s; letter-spacing: .02em;
+}
+.aula-tab.active { background: var(--grad); color: #fff; box-shadow: 0 2px 14px rgba(141,98,255,.45); }
+.aula-section { display: none; }
+.aula-section.active { display: block; }
+
+/* ── INNER TABS ── */
+.tab-bar {
+  display: flex; gap: 6px; margin-bottom: 1.5rem; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 14px; padding: 6px;
+  flex-wrap: wrap; box-shadow: 0 2px 10px rgba(141,98,255,0.06);
+}
+.tab {
+  flex: 1; min-width: 120px; padding: 9px 16px; border-radius: var(--radius);
+  border: none; background: transparent; color: var(--muted); cursor: pointer;
+  font-size: 13px; font-weight: 500; font-family: 'Space Grotesk', sans-serif; transition: all .2s;
+}
+.tab:hover:not(.active) { background: rgba(141,98,255,.08); color: var(--text); }
+.tab.active { background: var(--grad); color: #fff; font-weight: 700; box-shadow: 0 2px 12px rgba(141,98,255,.3); }
+.section { display: none; }
+.section.active { display: block; }
+
+/* ── CARDS ── */
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 1.5rem; margin-bottom: 1.25rem; position: relative; overflow: hidden;
+  box-shadow: 0 2px 8px rgba(141,98,255,0.06);
+}
+.card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(141,98,255,.35), transparent);
+}
+.card-title {
+  font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 700;
+  margin-bottom: 1rem; display: flex; align-items: center; gap: 10px; color: var(--text); flex-wrap: wrap;
+}
+.card p { font-size: 14px; color: var(--muted); line-height: 1.7; }
+
+/* ── PILLS ── */
+.pill { display: inline-block; padding: 3px 11px; border-radius: 99px; font-size: 11px; font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+.pill-grad  { background: rgba(141,98,255,.12); border: 1px solid rgba(141,98,255,.3);  color: var(--accent); }
+.pill-green { background: rgba(0,200,150,.12);  border: 1px solid rgba(0,200,150,.3);   color: #0a7a5a; }
+.pill-red   { background: rgba(214,48,48,.1);   border: 1px solid rgba(214,48,48,.25);  color: var(--danger); }
+.pill-amber { background: rgba(212,138,0,.1);   border: 1px solid rgba(212,138,0,.25);  color: var(--warn); }
+.pill-blue  { background: rgba(141,98,255,.12); border: 1px solid rgba(141,98,255,.25); color: #5a30cc; }
+.pill-java  { background: rgba(248,152,32,.12); border: 1px solid rgba(248,152,32,.35); color: #9a5000; }
+
+/* ── TABLE ── */
+table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 12px 0; }
+th {
+  background: rgba(141,98,255,.1); padding: 10px 14px; text-align: center;
+  font-weight: 700; font-size: 12px; color: var(--accent);
+  font-family: 'JetBrains Mono', monospace; letter-spacing: .05em; border-bottom: 1px solid var(--border);
+}
+td { padding: 10px 14px; text-align: center; border-bottom: 1px solid rgba(141,98,255,.08); font-size: 13px; font-family: 'JetBrains Mono', monospace; }
+td.left { text-align: left; font-family: 'Space Grotesk', sans-serif; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(141,98,255,.04); }
+
+/* ── CODE BLOCK ── */
+.code-block {
+  background: #1e1e2e; border: 1px solid #3a3a5c; border-radius: 10px;
+  padding: 16px 18px; margin: 12px 0; font-family: 'JetBrains Mono', monospace;
+  font-size: 13px; line-height: 1.8; color: #cdd6f4; overflow-x: auto; white-space: pre;
+}
+.code-block .kw  { color: #cba6f7; }
+.code-block .typ { color: #89b4fa; }
+.code-block .str { color: #a6e3a1; }
+.code-block .num { color: #fab387; }
+.code-block .cmt { color: #6c7086; font-style: italic; }
+.code-block .cls { color: #f5c2e7; }
+.code-block .mtd { color: #89dceb; }
+.code-block .ann { color: #f9e2af; }
+
+/* ── SCORE BAR ── */
+.score-bar-area {
+  display: flex; align-items: center; gap: 16px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px 18px; margin-bottom: 1.25rem; box-shadow: 0 2px 8px rgba(141,98,255,0.06);
+}
+.score-val {
+  font-size: 28px; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+  background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.score-label { font-size: 11px; color: var(--muted); }
+.score-track { flex: 1; background: #e5e2f0; border-radius: 99px; height: 8px; overflow: hidden; }
+.score-fill { height: 100%; border-radius: 99px; background: var(--grad); width: 0%; transition: width .4s cubic-bezier(.4,0,.2,1); }
+
+/* ── EXERCISES ── */
+.ex-block {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 1.25rem; margin-bottom: 1rem; border-left: 3px solid var(--accent);
+  transition: border-left-color .2s; box-shadow: 0 2px 8px rgba(141,98,255,0.06);
+}
+.ex-block.done { border-left-color: var(--accent2); }
+.ex-q { font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--text); line-height: 1.55; }
+.ex-scenario { font-size: 13px; color: var(--muted); margin-bottom: 14px; line-height: 1.55; }
+.choices { display: flex; gap: 8px; flex-wrap: wrap; }
+.choice {
+  padding: 9px 20px; border-radius: 7px; border: 1.5px solid var(--border);
+  background: transparent; color: var(--text); cursor: pointer;
+  font-size: 13px; font-family: 'JetBrains Mono', monospace; font-weight: 600; transition: all .15s;
+}
+.choice:hover:not(:disabled) { background: rgba(141,98,255,.08); border-color: var(--accent); }
+.choice:disabled { cursor: default; }
+.choice.correct { background: var(--green-bg); color: #0a7a5a; border-color: var(--green-border); }
+.choice.wrong   { background: var(--red-bg);   color: var(--danger); border-color: var(--red-border); }
+.feedback { font-size: 13px; margin-top: 12px; padding: 10px 14px; border-radius: var(--radius); display: none; line-height: 1.6; }
+.feedback.show { display: block; }
+.feedback.ok { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+.feedback.ko { background: var(--red-bg);   color: var(--red);   border: 1px solid var(--red-border); }
+
+/* ── CURIOSIDADES ── */
+.curi-item { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid rgba(141,98,255,.1); }
+.curi-item:last-of-type { border-bottom: none; }
+.curi-icon {
+  width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 16px;
+  background: linear-gradient(270deg, rgba(141,98,255,.15), rgba(0,200,150,.1));
+  border: 1px solid rgba(141,98,255,.25);
+}
+.curi-title { font-size: 14px; font-weight: 700; font-family: 'JetBrains Mono', monospace; margin-bottom: 4px; color: var(--text); }
+.curi-body { font-size: 13px; color: var(--muted); line-height: 1.65; }
+.curi-body code { background: rgba(141,98,255,.12); color: #5a30cc; padding: 1px 6px; border-radius: 4px; font-size: 12px; font-family: 'JetBrains Mono', monospace; }
+
+/* ── LINKS ── */
+.link-item {
+  color: var(--accent); font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  text-decoration: none; word-break: break-all; transition: color .15s;
+}
+.link-item:hover { color: var(--mint); text-decoration: underline; }
+
+/* ── GRAD BTN ── */
+.grad-btn {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 14px;
+  padding: 10px 22px; border-radius: 8px; background: var(--grad); color: #fff;
+  border: none; cursor: pointer; font-size: 13px; font-weight: 700;
+  font-family: 'JetBrains Mono', monospace; text-decoration: none;
+  transition: opacity .2s, transform .15s; box-shadow: 0 3px 14px rgba(141,98,255,.3);
+}
+.grad-btn:hover { opacity: .88; transform: translateY(-1px); }
+
+/* ── INLINE CODE ── */
+.ic { background: rgba(141,98,255,.12); color: #5a30cc; padding: 1px 7px; border-radius: 4px; font-size: 12px; font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+
+/* ── TIMELINE ── */
+.timeline-item { display: grid; grid-template-columns: 160px 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid rgba(141,98,255,.1); }
+.timeline-item:last-child { border-bottom: none; }
+.timeline-era { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: var(--accent); line-height: 1.5; }
+.timeline-body { font-size: 13px; color: var(--muted); line-height: 1.65; }
+.timeline-body strong { color: var(--text); }
+
+/* ── TYPE PICKER (SIMULADOR) ── */
+.type-btns { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 14px; }
+.type-btn {
+  padding: 8px 16px; border-radius: 99px; border: 1.5px solid var(--border);
+  background: transparent; font-size: 12px; font-weight: 700; cursor: pointer;
+  font-family: 'JetBrains Mono', monospace; color: var(--muted); transition: all .15s;
+}
+.type-btn:hover { border-color: var(--accent); color: var(--text); }
+.type-btn.active { background: var(--grad); color: #fff; border-color: transparent; box-shadow: 0 2px 10px rgba(141,98,255,.3); }
+
+.output-block {
+  background: #12121e; border: 1px solid #2a2a40; border-radius: 8px;
+  padding: 14px 18px; margin-top: 10px;
+  font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.8;
+  color: #a6e3a1; overflow-x: auto; white-space: pre;
+}
+.output-label {
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
+  color: var(--muted); letter-spacing: .07em; text-transform: uppercase;
+  margin: 12px 0 4px;
+}
+.warn-block {
+  background: rgba(212,138,0,.08); border: 1px solid rgba(212,138,0,.25); border-radius: 8px;
+  padding: 10px 14px; margin-top: 10px; font-size: 12px; color: var(--warn); line-height: 1.6;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── STEPPER (SIMULADOR) ── */
+.stepper { display: flex; gap: 4px; flex-wrap: wrap; margin: 4px 0 14px; }
+.step-btn {
+  flex: 1; min-width: 90px; padding: 10px 8px; border-radius: 8px; border: 1.5px solid var(--border);
+  background: transparent; font-size: 11px; font-weight: 700; cursor: pointer;
+  font-family: 'JetBrains Mono', monospace; color: var(--muted); transition: all .15s; text-align: center;
+}
+.step-btn:hover { border-color: var(--accent); color: var(--text); }
+.step-btn.active { background: var(--grad); color: #fff; border-color: transparent; box-shadow: 0 2px 10px rgba(141,98,255,.3); }
+.step-btn.past { border-color: var(--accent2); color: #0a7a5a; }
+
+footer { text-align: center; margin-top: 3rem; font-size: 11px; color: var(--muted); letter-spacing: .04em; }
+footer span { background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700; }
+
+@media (max-width: 600px) {
+  .tab { min-width: 80px; font-size: 12px; }
+  .timeline-item { grid-template-columns: 1fr; gap: 4px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <img class="header-logo" src="https://capacitabrasil.irede.org.br/assets/capacitaLogo-Ct3BEyem.png" alt="Capacita Brasil"/>
+  <div class="logo">&#x2615; <span>//</span> Java</div>
+  <div class="subtitle">Desenvolvimento Java &mdash; Aula Interativa</div>
+  <div class="header-badge">Assunto 07 &mdash; Aulas 13 e 14 &mdash; Segurança em APIs REST (JWT e Spring Security)</div>
+</header>
+
+<div class="wrap">
+
+  <a href="../index.html#assunto07" style="display:inline-block;margin-bottom:1rem;font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--muted);text-decoration:none">&#x2190; Voltar ao Sumário</a>
+
+  <div class="aula-bar">
+    <button class="aula-tab active">&#x1F4C5; 08 e 10/12 &mdash; Segurança em APIs REST (JWT e Spring Security)</button>
+  </div>
+
+  <div id="aula01" class="aula-section active">
+
+  <div class="tab-bar">
+    <button class="tab active"  onclick="showTab('resumo1',this)">&#x1F4D8; Resumo</button>
+    <button class="tab"         onclick="showTab('simulador1',this)">&#x26A1; Simulador</button>
+    <button class="tab"         onclick="showTab('exercicios1',this)">&#x1F3AF; Exercícios</button>
+    <button class="tab"         onclick="showTab('questionarios1',this)">&#x1F4DD; Questionários</button>
+    <button class="tab"         onclick="showTab('curiosidades1',this)">&#x1F680; Curiosidades</button>
+    <button class="tab"         onclick="showTab('links1',this)">&#x1F517; Links</button>
+  </div>
+
+  <!-- ═══ RESUMO ═══ -->
+  <div id="resumo1" class="section active">
+
+    <!-- Card 1: O que vamos construir -->
+    <div class="card">
+      <div class="card-title">&#x1F3AF; O que vamos construir <span class="pill pill-grad">Task Manager API</span> <span class="pill pill-blue">Fase 3 &middot; Segurança</span></div>
+      <p>A <span class="ic">v0.2.0</span> fechou a API REST: CRUD de tarefas e usuários, DTOs (<span class="ic">record</span>s), <span class="ic">ErroResponse</span>, camada de serviço, PATCH e paginação. Mas qualquer pessoa com o Postman lê, altera e apaga <strong style="color:var(--text)">qualquer</strong> tarefa, e a senha do <span class="ic">POST /usuarios</span> vai para o banco <strong style="color:var(--text)">em texto puro</strong>. Nesta semana a API passa a saber <strong style="color:var(--text)">quem</strong> está chamando e <strong style="color:var(--text)">o que</strong> essa pessoa pode fazer.</p>
+      <table>
+        <tr><th>Aula</th><th>O que entra no projeto</th><th>Tag</th></tr>
+        <tr><td>13 &middot; 08/12</td><td class="left">Mais teórica: autenticação &times; autorização, stateless e o padrão do Spring Security. No código: <span class="ic">spring-boot-starter-security</span>, o <strong><span class="ic">SecurityConfig</span></strong> stateless e o <strong>registro com BCrypt</strong> (<span class="ic">POST /api/auth/registro</span>), com o enum <span class="ic">Papel</span> no <span class="ic">Usuario</span>.</td><td><span class="ic">aula-13</span></td></tr>
+        <tr><td>14 &middot; 10/12</td><td class="left"><strong>Login com JWT</strong> (<span class="ic">POST /api/auth/login</span>, biblioteca <span class="ic">com.auth0:java-jwt</span>), o <strong>filtro</strong> <span class="ic">JwtAuthFilter</span>, <span class="ic">@EnableMethodSecurity</span> e o <strong><span class="ic">@PreAuthorize</span> de dono</strong>: cada usuário só mexe nas próprias tarefas; o <span class="ic">ADMIN</span> mexe em todas.</td><td><span class="ic">aula-14</span></td></tr>
+      </table>
+      <p style="margin-top:6px">Os pacotes do projeto ao fim da aula 14:</p>
+      <div class="code-block">br.org.irede.taskmanagerapi
+ ├── controller/   <span class="cls">TarefaController</span>, <span class="cls">UsuarioController</span>, <span class="cls">AuthController</span>  <span class="cmt">← novo: /api/auth</span>
+ ├── service/      <span class="cls">TarefaService</span>, <span class="cls">UsuarioService</span>                    <span class="cmt">← senha com BCrypt</span>
+ ├── security/     <span class="cls">JwtService</span>, <span class="cls">JwtAuthFilter</span>,
+ │                 <span class="cls">UsuarioDetailsService</span>, <span class="cls">Autorizacao</span>          <span class="cmt">← aula 14 (novo)</span>
+ ├── config/       <span class="cls">SecurityConfig</span>, <span class="cls">GlobalExceptionHandler</span>, <span class="cls">CargaInicial</span>  <span class="cmt">← aula 13</span>
+ ├── dto/          ..., <span class="cls">LoginRequestDTO</span>, <span class="cls">TokenResponseDTO</span>            <span class="cmt">← aula 14</span>
+ ├── exception/    <span class="cls">ErroResponse</span>, <span class="cls">RecursoNaoEncontradoException</span>, ...
+ ├── model/        <span class="cls">Tarefa</span>, <span class="cls">Usuario</span>, <span class="cls">Etiqueta</span>, <span class="typ">Prioridade</span>, <span class="typ">Papel</span>       <span class="cmt">← Papel: USER, ADMIN</span>
+ └── repository/   <span class="cls">TarefaRepository</span>, <span class="cls">UsuarioRepository</span>, ...</div>
+      <div class="warn-block">&#x1F4CC; Os exemplos do slide usam <strong>Produto</strong>, <strong>/meus-dados</strong> e <strong>/dados</strong>; aqui eles aparecem traduzidos para o Task Manager. Massa de dados: a <span class="ic">CargaInicial</span> da <span class="ic">v0.2.0</span> (Ana Souza com as tarefas 1 a 3, Bruno Lima com 4 a 6, Leo com 7 e 8), agora com senhas em BCrypt e um quarto usuário, <strong>Admin</strong> (<span class="ic">admin@email.com</span>, papel <span class="ic">ADMIN</span>), como o do slide. Na coleção do Postman, <span class="ic">{{baseUrl}}</span> = <span class="ic">http://localhost:8080/api/v1</span>.</div>
+    </div>
+
+    <!-- Card 2: AuthN e AuthZ -->
+    <div class="card">
+      <div class="card-title">&#x1FAAA; AuthN e AuthZ <span class="pill pill-blue">Aula 13</span> <span class="pill pill-grad">Quem? &middot; O quê?</span></div>
+      <table>
+        <tr><th></th><th>Autenticação (AuthN)</th><th>Autorização (AuthZ)</th></tr>
+        <tr><td>Pergunta</td><td class="left"><strong>"Quem é você?"</strong></td><td class="left"><strong>"O que você pode fazer?"</strong></td></tr>
+        <tr><td>No aeroporto</td><td class="left">É o <strong>Check-in + Passaporte</strong>: você prova sua identidade.</td><td class="left">É o <strong>Cartão de Embarque</strong>: define seus níveis de acesso <em>após</em> ser autenticado.</td></tr>
+        <tr><td>Exemplo do slide</td><td class="left">Login e Senha.</td><td class="left">Você é <span class="ic">ROLE_ADMIN</span> (acessa tudo) ou <span class="ic">ROLE_USER</span> (acessa só seus dados)?</td></tr>
+        <tr><td>No Task Manager</td><td class="left"><span class="ic">POST /api/auth/login</span> com e-mail e senha &rarr; token JWT.</td><td class="left">Ana (<span class="ic">USER</span>) só vê as tarefas 1 a 3; Admin (<span class="ic">ADMIN</span>) vê as 8.</td></tr>
+        <tr><td>Quando falha</td><td class="left"><span class="ic">401 Unauthorized</span>: não sei quem você é.</td><td class="left"><span class="ic">403 Forbidden</span>: sei quem você é, mas não pode.</td></tr>
+      </table>
+      <p>&#x1F539; A ordem importa: primeiro a autenticação, depois a autorização. Não dá para decidir o que alguém pode fazer sem saber quem é.</p>
+      <p style="margin-top:6px">&#x1F539; Diagrama do slide: <a class="link-item" href="https://lindbakk.com/blog/authorisation-patterns-for-monoliths-and-microservices" target="_blank">lindbakk.com &mdash; Authorisation patterns for monoliths and microservices</a>.</p>
+    </div>
+
+    <!-- Card 3: Stateless -->
+    <div class="card">
+      <div class="card-title">&#x1F9E0; O Problema do REST: Stateless <span class="pill pill-blue">Aula 13</span></div>
+      <p>&#x1F539; <strong style="color:var(--text)">Stateful (Tradicional):</strong> o servidor usa <strong style="color:var(--text)">Sessão</strong> para "lembrar" quem está logado (ex.: o cookie <span class="ic">JSESSIONID</span>).<br/>
+      &nbsp;&nbsp;&nbsp;&#x25E6; <strong style="color:var(--text)">Problema:</strong> não funciona em arquiteturas escaláveis (microsserviços). A sessão fica na memória de <em>um</em> servidor; se a próxima requisição cair em outro, ele não conhece você.</p>
+      <p style="margin-top:6px">&#x1F539; <strong style="color:var(--text)">Stateless (REST):</strong> o servidor <strong style="color:var(--text)">não lembra</strong> de você.<br/>
+      &nbsp;&nbsp;&nbsp;&#x25E6; O cliente deve <strong style="color:var(--text)">provar quem é em toda requisição</strong>.</p>
+      <p style="margin-top:6px">&#x1F539; <strong style="color:var(--text)">A Solução:</strong> enviar um <strong style="color:var(--text)">Token de Acesso</strong> em cada chamada.</p>
+      <div class="code-block"><span class="cmt">// Stateful: o login cria uma sessão e o navegador devolve o cookie</span>
+HTTP/1.1 200 OK
+<span class="mtd">Set-Cookie</span>: JSESSIONID=5F2A9C...; Path=/; HttpOnly
+<span class="cmt">// ...e o servidor guarda na memória: sessão 5F2A9C → ana@email.com</span>
+
+<span class="cmt">// Stateless: cada requisição traz a prova, e o servidor não guarda nada</span>
+<span class="kw">GET</span> /api/v1/tarefas/1
+<span class="mtd">Authorization</span>: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...</div>
+      <p style="margin-top:8px">&#x1F539; É o <strong style="color:var(--text)">Princípio 2</strong> do assunto 06 aplicado à segurança: o exemplo "Errado (Stateful): <span class="ic">session.getAttribute("usuarioLogado")</span>" vira, no Task Manager, o cabeçalho <span class="ic">Authorization: Bearer &lt;token&gt;</span>.</p>
+    </div>
+
+    <!-- Card 4: O padrão do Spring Security -->
+    <div class="card">
+      <div class="card-title">&#x1F6A7; O Padrão do Spring Security (Problema) <span class="pill pill-blue">Aula 13</span> <span class="pill pill-amber">starter</span></div>
+      <p>Ao adicionar a dependência <span class="ic">spring-boot-starter-security</span>, o Spring:</p>
+      <p>&#x1F539; <strong style="color:var(--text)">Bloqueia TUDO</strong> por padrão;<br/>
+      &#x1F539; Ativa <span class="ic">formLogin()</span> (tela de login HTML);<br/>
+      &#x1F539; Ativa <strong style="color:var(--text)">Sessões (Stateful)</strong> com cookies;<br/>
+      &#x1F539; Ativa proteção <strong style="color:var(--text)">CSRF</strong>.</p>
+      <div class="code-block">&lt;<span class="cls">dependency</span>&gt;
+    &lt;<span class="cls">groupId</span>&gt;org.springframework.boot&lt;/<span class="cls">groupId</span>&gt;
+    &lt;<span class="cls">artifactId</span>&gt;spring-boot-starter-security&lt;/<span class="cls">artifactId</span>&gt;   <span class="cmt">&lt;!-- versão gerenciada pelo Spring Boot --&gt;</span>
+&lt;/<span class="cls">dependency</span>&gt;</div>
+      <div class="output-block"><span style="color:#fab387">WARN 31842 --- [taskmanager-api] [           main] .s.s.UserDetailsServiceAutoConfiguration :
+
+Using generated security password: 8f3b6a1e-27c4-4d0f-9b52-61e0c7d4a9f3
+
+This generated password is for development use only. Your security configuration must be updated before running your application in production.</span>
+
+<span style="color:#6c7086">// Postman: GET {{baseUrl}}/tarefas (sem nada)</span>
+<span style="color:#f38ba8">HTTP/1.1 401 Unauthorized</span>
+WWW-Authenticate: Basic realm="Realm"
+Content-Length: 0
+
+<span style="color:#6c7086">// Navegador: http://localhost:8080/api/v1/tarefas → 302 para /login (formulário HTML)</span></div>
+      <div class="warn-block">&#x26A0; Isso é o <strong>OPOSTO</strong> de uma API REST stateless! Um app mobile não preenche formulário HTML, e a sessão com cookie é exatamente o modelo stateful do card anterior. O usuário <span class="ic">user</span> com a senha gerada no console existe só para você ver que a segurança está ligada.</div>
+    </div>
+
+    <!-- Card 5: Objetivo + SecurityFilterChain -->
+    <div class="card">
+      <div class="card-title">&#x2699; Nosso Objetivo e o SecurityFilterChain <span class="pill pill-blue">Aula 13</span> <span class="pill pill-green">SecurityConfig</span></div>
+      <p><strong style="color:var(--text)">Nosso objetivo: configurar para REST (Solução).</strong></p>
+      <table>
+        <tr><th>#</th><th>Objetivo do slide</th><th>Como fica</th><th>Aula</th></tr>
+        <tr><td>1</td><td class="left">Desabilitar CSRF</td><td><span class="ic">.csrf(csrf -&gt; csrf.disable())</span></td><td>13</td></tr>
+        <tr><td>2</td><td class="left">Desabilitar <span class="ic">formLogin()</span></td><td><span class="ic">.formLogin(form -&gt; form.disable())</span></td><td>13</td></tr>
+        <tr><td>3</td><td class="left">Sessão <strong>STATELESS</strong></td><td><span class="ic">SessionCreationPolicy.STATELESS</span></td><td>13</td></tr>
+        <tr><td>4</td><td class="left">Liberar endpoints públicos</td><td><span class="ic">.requestMatchers("/api/auth/**").permitAll()</span></td><td>13</td></tr>
+        <tr><td>5</td><td class="left">Proteger todo o resto</td><td><span class="ic">.anyRequest().authenticated()</span></td><td>13</td></tr>
+        <tr><td>6</td><td class="left">Adicionar nosso Filtro de JWT</td><td><span class="ic">http.addFilterBefore(jwtAuthFilter, ...)</span></td><td>14</td></tr>
+      </table>
+      <p><strong style="color:var(--text)">SecurityFilterChain:</strong> a configuração central de segurança, em uma classe <span class="ic">@Configuration</span>. No Task Manager, ao fim da aula 13:</p>
+      <div class="code-block"><span class="kw">package</span> br.org.irede.taskmanagerapi.config;
+
+<span class="ann">@Configuration</span>
+<span class="ann">@EnableWebSecurity</span>
+<span class="kw">public class</span> <span class="cls">SecurityConfig</span> {
+
+    <span class="ann">@Bean</span>
+    <span class="kw">public</span> <span class="typ">SecurityFilterChain</span> <span class="mtd">filterChain</span>(<span class="typ">HttpSecurity</span> http) <span class="kw">throws</span> <span class="typ">Exception</span> {
+        http
+                .<span class="mtd">csrf</span>(csrf -&gt; csrf.<span class="mtd">disable</span>())                        <span class="cmt">// 1. Desabilita CSRF</span>
+                .<span class="mtd">formLogin</span>(form -&gt; form.<span class="mtd">disable</span>())
+                .<span class="mtd">httpBasic</span>(basic -&gt; basic.<span class="mtd">disable</span>())
+                .<span class="mtd">sessionManagement</span>(sess -&gt;
+                        sess.<span class="mtd">sessionCreationPolicy</span>(<span class="typ">SessionCreationPolicy</span>.STATELESS)) <span class="cmt">// 2. STATELESS</span>
+                .<span class="mtd">authorizeHttpRequests</span>(authz -&gt; authz
+                        .<span class="mtd">requestMatchers</span>(<span class="str">"/api/auth/**"</span>).<span class="mtd">permitAll</span>()  <span class="cmt">// 3. Libera Login</span>
+                        .<span class="mtd">anyRequest</span>().<span class="mtd">authenticated</span>());             <span class="cmt">// 4. Protege o resto</span>
+
+        <span class="cmt">// 5. Adiciona nosso filtro JWT → aula 14</span>
+        <span class="kw">return</span> http.<span class="mtd">build</span>();
+    }
+
+    <span class="ann">@Bean</span>
+    <span class="kw">public</span> <span class="typ">PasswordEncoder</span> <span class="mtd">passwordEncoder</span>() {
+        <span class="kw">return new</span> <span class="typ">BCryptPasswordEncoder</span>();
+    }
+}</div>
+      <p style="margin-top:8px">&#x1F539; Por que desligar o CSRF? O ataque CSRF depende do navegador mandar o <strong style="color:var(--text)">cookie</strong> de sessão sozinho. Sem sessão e com o token num cabeçalho que o cliente coloca à mão, não há o que forjar.</p>
+      <div class="output-block"><span style="color:#6c7086">// Fim da aula 13 — Postman: GET {{baseUrl}}/tarefas (sem token)</span>
+<span style="color:#f38ba8">HTTP/1.1 403 Forbidden</span>
+Content-Length: 0
+
+<span style="color:#6c7086">// sem formLogin, sem httpBasic e sem filtro JWT, ninguém consegue se autenticar ainda:
+// o Spring usa o ponto de entrada padrão (Http403ForbiddenEntryPoint), que responde 403.
+// Na aula 14 trocamos para 401, o status certo para "não autenticado".</span></div>
+      <div class="warn-block">&#x1F4CC; O slide chama a classe de <span class="ic">SecurityConfiguration</span>; o planejamento do projeto, de <span class="ic">SecurityConfig</span>. É o mesmo papel. Ela fica no pacote <span class="ic">config</span>, junto do <span class="ic">GlobalExceptionHandler</span>.</div>
+    </div>
+
+    <!-- Card 6: Registro com BCrypt -->
+    <div class="card">
+      <div class="card-title">&#x1F511; Registro com BCrypt e o Papel do Usuário <span class="pill pill-blue">Aula 13</span> <span class="pill pill-java">do planejamento</span></div>
+      <p>O login (aula 14) vai comparar a senha digitada com a do banco. Antes disso, a senha precisa estar guardada do jeito certo: <strong style="color:var(--text)">nunca em texto puro</strong>. O <span class="ic">BCryptPasswordEncoder</span> gera um <strong style="color:var(--text)">hash</strong> com <em>salt</em> aleatório; não dá para voltar do hash para a senha.</p>
+      <div class="output-block"><span style="color:#6c7086">passwordEncoder.encode("123456")  // 1ª vez</span>
+$2a$10$9tWQ/0lU4O43MfdgBMVadeSPKtNoNuCw8Ek2LJJbOOzwm0fuzMlX.
+<span style="color:#6c7086">passwordEncoder.encode("123456")  // 2ª vez: outro salt, outro hash</span>
+$2a$10$8H7IqBRGzSlBoo/O94tNqOr0Us8ghwPNSsTwHIZCJBzPbUqG4VAsu
+<span style="color:#6c7086">passwordEncoder.matches("123456",  hash)  →</span> true
+<span style="color:#6c7086">passwordEncoder.matches("1234567", hash)  →</span> false
+<span style="color:#6c7086">// $2a$ = versão do BCrypt · 10$ = custo (2^10 rodadas) · 22 caracteres de salt · 31 de hash</span></div>
+      <p style="margin-top:10px">O <span class="ic">Usuario</span> ganha um <strong style="color:var(--text)">papel</strong>, base do <span class="ic">ROLE_ADMIN</span> / <span class="ic">ROLE_USER</span> do slide:</p>
+      <div class="code-block"><span class="kw">public enum</span> <span class="typ">Papel</span> { USER, ADMIN }
+
+<span class="cmt">// Usuario.java</span>
+<span class="ann">@Enumerated</span>(<span class="typ">EnumType</span>.STRING)
+<span class="ann">@Column</span>(nullable = <span class="kw">false</span>, length = <span class="num">20</span>)
+<span class="kw">private</span> <span class="typ">Papel</span> papel = <span class="typ">Papel</span>.USER;   <span class="cmt">// todo registro nasce USER</span></div>
+      <p style="margin-top:10px">O cadastro sai de <span class="ic">POST /api/v1/usuarios</span> (protegido) e vai para <span class="ic">POST /api/auth/registro</span> (público, coberto pelo <span class="ic">/api/auth/**</span>). O <span class="ic">UsuarioService</span> grava o hash:</p>
+      <div class="code-block"><span class="cmt">// UsuarioService.java — PasswordEncoder injetado pelo construtor</span>
+<span class="ann">@Transactional</span>
+<span class="kw">public</span> <span class="cls">UsuarioResponseDTO</span> <span class="mtd">criar</span>(<span class="cls">UsuarioRequestDTO</span> dados) {
+    <span class="cls">Usuario</span> usuario = <span class="kw">new</span> <span class="cls">Usuario</span>();
+    dados.<span class="mtd">copiarPara</span>(usuario);
+    usuario.<span class="mtd">setSenha</span>(passwordEncoder.<span class="mtd">encode</span>(dados.<span class="mtd">senha</span>()));   <span class="cmt">// nunca em texto puro</span>
+    <span class="kw">return</span> <span class="cls">UsuarioResponseDTO</span>.<span class="mtd">de</span>(usuarioRepository.<span class="mtd">save</span>(usuario));
+}
+
+<span class="cmt">// AuthController.java</span>
+<span class="ann">@RestController</span>
+<span class="ann">@RequestMapping</span>(<span class="str">"/api/auth"</span>)
+<span class="kw">public class</span> <span class="cls">AuthController</span> {
+    ...
+    <span class="ann">@PostMapping</span>(<span class="str">"/registro"</span>)
+    <span class="kw">public</span> <span class="typ">ResponseEntity</span>&lt;<span class="cls">UsuarioResponseDTO</span>&gt; <span class="mtd">registrar</span>(<span class="ann">@Valid</span> <span class="ann">@RequestBody</span> <span class="cls">UsuarioRequestDTO</span> dados) {
+        <span class="cls">UsuarioResponseDTO</span> criado = usuarioService.<span class="mtd">criar</span>(dados);
+        <span class="typ">URI</span> local = <span class="typ">ServletUriComponentsBuilder</span>.<span class="mtd">fromCurrentContextPath</span>()
+                .<span class="mtd">path</span>(<span class="str">"/api/v1/usuarios/{id}"</span>).<span class="mtd">buildAndExpand</span>(criado.<span class="mtd">id</span>()).<span class="mtd">toUri</span>();
+        <span class="kw">return</span> <span class="typ">ResponseEntity</span>.<span class="mtd">created</span>(local).<span class="mtd">body</span>(criado);
+    }
+}</div>
+      <div class="output-block"><span style="color:#6c7086">// POST http://localhost:8080/api/auth/registro</span>
+{ "nome": "Carla Dias", "email": "carla@email.com", "senha": "segredo1" }
+
+<span style="color:#a6e3a1">HTTP/1.1 201 Created</span>
+Location: http://localhost:8080/api/v1/usuarios/5
+Content-Type: application/json
+
+{ "id": 5, "nome": "Carla Dias", "email": "carla@email.com", "tarefas": [ ] }
+
+<span style="color:#6c7086">-- no banco (psql):</span>
+ id |   email          | papel |                            senha
+----+------------------+-------+--------------------------------------------------------------
+  5 | carla@email.com  | USER  | $2a$10$H.DrGIpPUr4I1bHtl6wKuuh7hnsLVPdpT7WuKAmodfbbpdAUd.zoC</div>
+      <div class="warn-block">&#x26A0; O <span class="ic">PUT /usuarios/{id}</span> também recebe a senha: ele também passa pelo <span class="ic">encode</span>. E a <span class="ic">CargaInicial</span> precisa do <span class="ic">PasswordEncoder</span> (<span class="ic">passwordEncoder.encode("123456")</span>), senão o login da aula 14 compara a senha digitada com um texto puro e falha. O <span class="ic">UsuarioRequestDTO</span> não tem <span class="ic">papel</span>: ninguém se registra como ADMIN.</div>
+    </div>
+
+    <!-- Card 7: Estrutura do JWT -->
+    <div class="card">
+      <div class="card-title">&#x1F9E9; A Estrutura do JWT <span class="pill pill-blue">Aula 14</span> <span class="pill pill-grad">header.payload.signature</span></div>
+      <p>Um JWT (<em>JSON Web Token</em>) são três partes separadas por ponto. O token que o Task Manager devolve para a Ana no login:</p>
+      <div class="code-block" style="white-space:pre-wrap;word-break:break-all"><span style="color:#f38ba8">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9</span>.<span style="color:#cba6f7">eyJpc3MiOiJ0YXNrbWFuYWdlci1hcGkiLCJzdWIiOiJhbmFAZW1haWwuY29tIiwicm9sZXMiOlsiUk9MRV9VU0VSIl0sImlhdCI6MTc5Njk0MDMwMCwiZXhwIjoxNzk2OTQ3NTAwfQ</span>.<span style="color:#89dceb">ckUKmoNwjkDAQCt3m2GKPpYyN-bWpS_-67FZ4hSqfi4</span></div>
+      <table>
+        <tr><th>Parte</th><th>O que é (slide)</th><th>Slide</th><th>Token da Ana (decodificado)</th></tr>
+        <tr><td><span style="color:#d63030;font-weight:700">HEADER</span><br/>(Base64)</td><td class="left">Metadados: algoritmo e tipo.</td><td><span class="ic">{"alg": "HS256", "typ": "JWT"}</span></td><td><span class="ic">{"alg":"HS256","typ":"JWT"}</span></td></tr>
+        <tr><td><span style="color:#8d62ff;font-weight:700">PAYLOAD</span><br/>(Base64)</td><td class="left">As <strong>"Claims"</strong> (informações do usuário).</td><td class="left"><span class="ic">{"sub": "admin@email.com", "exp": 1678886400, "roles": ["ROLE_ADMIN"]}</span></td><td class="left"><span class="ic">{"iss":"taskmanager-api", "sub":"ana@email.com", "roles":["ROLE_USER"], "iat":1796940300, "exp":1796947500}</span></td></tr>
+        <tr><td><span style="color:#0a7a8a;font-weight:700">SIGNATURE</span><br/>(Assinatura)</td><td class="left">A <strong>prova de verificação</strong>.</td><td class="left"><span class="ic">HMACSHA256(Header + Payload, SEGREDO_DO_SERVIDOR)</span></td><td class="left">32 bytes de HMAC-SHA256 em Base64URL</td></tr>
+      </table>
+      <table>
+        <tr><th>Claim</th><th>Significado</th><th>No token da Ana</th></tr>
+        <tr><td><span class="ic">iss</span></td><td class="left">quem emitiu (<em>issuer</em>)</td><td><span class="ic">taskmanager-api</span></td></tr>
+        <tr><td><span class="ic">sub</span></td><td class="left">de quem é o token (<em>subject</em>)</td><td><span class="ic">ana@email.com</span></td></tr>
+        <tr><td><span class="ic">roles</span></td><td class="left">claim nossa, com os papéis</td><td><span class="ic">["ROLE_USER"]</span></td></tr>
+        <tr><td><span class="ic">iat</span> / <span class="ic">exp</span></td><td class="left">emitido em / expira em (segundos desde 01/01/1970, UTC)</td><td>10/12/2026 22:05 &rarr; 11/12/2026 00:05 (UTC)</td></tr>
+      </table>
+      <p>&#x1F539; É <strong style="color:var(--text)">Base64URL</strong> (troca <span class="ic">+</span> e <span class="ic">/</span> por <span class="ic">-</span> e <span class="ic">_</span> e tira o <span class="ic">=</span>), para o token caber num cabeçalho ou numa URL sem escape.</p>
+    </div>
+
+    <!-- Card 8: Verificado, não criptografado -->
+    <div class="card">
+      <div class="card-title">&#x1F50D; Verificado, Não Criptografado <span class="pill pill-blue">Aula 14</span> <span class="pill pill-red">Atenção</span></div>
+      <p>&#x1F539; O JWT <strong style="color:var(--text)">NÃO É CRIPTOGRAFADO</strong>.<br/>
+      &#x1F539; <strong style="color:var(--text)">Qualquer pessoa</strong> pode decodificar o Header e o Payload (Base64).<br/>
+      &#x1F539; <strong style="color:var(--danger)">NUNCA</strong> coloque dados sensíveis (senhas, CPF) no Payload!</p>
+      <div class="output-block"><span style="color:#6c7086">// qualquer um, sem o segredo, lê o payload do token da Ana:</span>
+<span style="color:#cdd6f4">$ echo 'eyJpc3MiOiJ0YXNrbWFuYWdlci1hcGkiLCJzdWIiOiJhbmFAZW1haWwuY29tIiwicm9sZXMiOlsiUk9MRV9VU0VSIl0sImlhdCI6MTc5Njk0MDMwMCwiZXhwIjoxNzk2OTQ3NTAwfQ' | base64 -d</span>
+{"iss":"taskmanager-api","sub":"ana@email.com","roles":["ROLE_USER"],"iat":1796940300,"exp":1796947500}</div>
+      <p style="margin-top:10px">&#x1F539; A <strong style="color:var(--text)">ASSINATURA</strong> garante:</p>
+      <table>
+        <tr><th>Garantia</th><th>Significado</th><th>Se falhar no Task Manager</th></tr>
+        <tr><td class="left"><strong>Autenticidade</strong></td><td class="left">O token foi realmente emitido pelo seu servidor (o único que conhece o "Segredo").</td><td class="left">Token assinado com outra chave &rarr; <span class="ic">SignatureVerificationException</span> &rarr; 401</td></tr>
+        <tr><td class="left"><strong>Integridade</strong></td><td class="left">O Payload não foi alterado por um invasor.</td><td class="left">Ana troca <span class="ic">ROLE_USER</span> por <span class="ic">ROLE_ADMIN</span> no payload &rarr; a assinatura não bate &rarr; 401</td></tr>
+      </table>
+      <div class="warn-block">&#x1F510; O segredo fica fora do código, em <span class="ic">application.properties</span> lendo uma variável de ambiente: <span class="ic">api.jwt.segredo=${JWT_SEGREDO:...}</span>. Para HS256, use pelo menos 32 bytes (256 bits). Quem tiver o segredo consegue <strong>fabricar</strong> tokens de qualquer usuário: ele nunca vai para o Git de produção.</div>
+    </div>
+
+    <!-- Card 9: Fluxo do token -->
+    <div class="card">
+      <div class="card-title">&#x1F504; O Fluxo do Token JWT <span class="pill pill-blue">Aula 14</span> <span class="pill pill-green">login</span></div>
+      <div class="code-block"><span class="cmt">── Login (uma vez) ─────────────────────────────────────────────</span>
+Cliente:  POST /api/auth/login  { email, senha }
+   ↓
+Servidor: valida no DB  <span class="cmt">(AuthenticationManager → UsuarioDetailsService → BCrypt.matches)</span>
+   ↓
+Servidor: gera JWT, assinado com o Segredo  <span class="cmt">(JwtService.gerarToken)</span>
+   ↓
+Servidor: retorna { "token": "xxxxx.yyyyy.zzzzz" }
+   ↓
+Cliente:  armazena o token  <span class="cmt">(no Postman: variável {{token}})</span>
+
+<span class="cmt">── Cada requisição protegida ────────────────────────────────────</span>
+Cliente:  GET /api/v1/tarefas/1 + Authorization: Bearer xxxxx.yyyyy.zzzzz
+   ↓
+Servidor: recebe o token → verifica a assinatura → libera o acesso</div>
+      <p style="margin-top:10px">Biblioteca escolhida: <strong style="color:var(--text)">com.auth0:java-jwt</strong>.</p>
+      <div class="code-block">&lt;<span class="cls">dependency</span>&gt;
+    &lt;<span class="cls">groupId</span>&gt;com.auth0&lt;/<span class="cls">groupId</span>&gt;
+    &lt;<span class="cls">artifactId</span>&gt;java-jwt&lt;/<span class="cls">artifactId</span>&gt;
+    &lt;<span class="cls">version</span>&gt;4.4.0&lt;/<span class="cls">version</span>&gt;
+&lt;/<span class="cls">dependency</span>&gt;
+
+<span class="cmt"># application.properties</span>
+<span class="mtd">api.jwt.segredo</span>=${JWT_SEGREDO:taskmanager-segredo-de-desenvolvimento-troque-em-producao}
+<span class="mtd">api.jwt.expiracao-minutos</span>=120</div>
+      <div class="code-block" style="margin-top:10px"><span class="kw">package</span> br.org.irede.taskmanagerapi.security;
+
+<span class="ann">@Service</span>
+<span class="kw">public class</span> <span class="cls">JwtService</span> {
+
+    <span class="kw">private static final</span> <span class="typ">String</span> EMISSOR = <span class="str">"taskmanager-api"</span>;
+    <span class="kw">private final</span> <span class="typ">Algorithm</span> algoritmo;
+    <span class="kw">private final long</span> expiracaoMinutos;
+
+    <span class="kw">public</span> <span class="cls">JwtService</span>(<span class="ann">@Value</span>(<span class="str">"${api.jwt.segredo}"</span>) <span class="typ">String</span> segredo,
+                      <span class="ann">@Value</span>(<span class="str">"${api.jwt.expiracao-minutos}"</span>) <span class="kw">long</span> expiracaoMinutos) {
+        <span class="kw">this</span>.algoritmo = <span class="typ">Algorithm</span>.<span class="mtd">HMAC256</span>(segredo);   <span class="cmt">// HS256 com o SEGREDO_DO_SERVIDOR</span>
+        <span class="kw">this</span>.expiracaoMinutos = expiracaoMinutos;
+    }
+
+    <span class="kw">public</span> <span class="typ">String</span> <span class="mtd">gerarToken</span>(<span class="typ">UserDetails</span> usuario) {
+        <span class="typ">Instant</span> agora = <span class="typ">Instant</span>.<span class="mtd">now</span>();
+        <span class="kw">return</span> <span class="typ">JWT</span>.<span class="mtd">create</span>()
+                .<span class="mtd">withIssuer</span>(EMISSOR)
+                .<span class="mtd">withSubject</span>(usuario.<span class="mtd">getUsername</span>())                       <span class="cmt">// sub = e-mail</span>
+                .<span class="mtd">withClaim</span>(<span class="str">"roles"</span>, usuario.<span class="mtd">getAuthorities</span>().<span class="mtd">stream</span>()
+                        .<span class="mtd">map</span>(<span class="typ">GrantedAuthority</span>::<span class="mtd">getAuthority</span>).<span class="mtd">toList</span>())
+                .<span class="mtd">withIssuedAt</span>(agora)
+                .<span class="mtd">withExpiresAt</span>(agora.<span class="mtd">plus</span>(expiracaoMinutos, <span class="typ">ChronoUnit</span>.MINUTES))
+                .<span class="mtd">sign</span>(algoritmo);
+    }
+
+    <span class="cmt">// Valida assinatura, emissor e expiração; lança JWTVerificationException se algo falhar</span>
+    <span class="kw">public</span> <span class="typ">String</span> <span class="mtd">validarEObterEmail</span>(<span class="typ">String</span> token) {
+        <span class="kw">return</span> <span class="typ">JWT</span>.<span class="mtd">require</span>(algoritmo).<span class="mtd">withIssuer</span>(EMISSOR).<span class="mtd">build</span>()
+                .<span class="mtd">verify</span>(token)
+                .<span class="mtd">getSubject</span>();
+    }
+}</div>
+      <p style="margin-top:10px">Quem "valida no DB" é o Spring Security, com duas peças nossas: o <span class="ic">UserDetailsService</span> (como achar o usuário) e o <span class="ic">PasswordEncoder</span> da aula 13 (como comparar a senha).</p>
+      <div class="code-block"><span class="cmt">// security/UsuarioDetailsService.java</span>
+<span class="ann">@Override</span>
+<span class="kw">public</span> <span class="typ">UserDetails</span> <span class="mtd">loadUserByUsername</span>(<span class="typ">String</span> email) <span class="kw">throws</span> <span class="typ">UsernameNotFoundException</span> {
+    <span class="cls">Usuario</span> usuario = usuarioRepository.<span class="mtd">findByEmail</span>(email)
+            .<span class="mtd">orElseThrow</span>(() -&gt; <span class="kw">new</span> <span class="typ">UsernameNotFoundException</span>(<span class="str">"Usuário não encontrado: "</span> + email));
+    <span class="kw">return</span> <span class="typ">User</span>.<span class="mtd">withUsername</span>(usuario.<span class="mtd">getEmail</span>())
+            .<span class="mtd">password</span>(usuario.<span class="mtd">getSenha</span>())          <span class="cmt">// o hash BCrypt</span>
+            .<span class="mtd">roles</span>(usuario.<span class="mtd">getPapel</span>().<span class="mtd">name</span>())      <span class="cmt">// USER → ROLE_USER, ADMIN → ROLE_ADMIN</span>
+            .<span class="mtd">build</span>();
+}
+
+<span class="cmt">// AuthController.java</span>
+<span class="ann">@PostMapping</span>(<span class="str">"/login"</span>)
+<span class="kw">public</span> <span class="cls">TokenResponseDTO</span> <span class="mtd">login</span>(<span class="ann">@Valid</span> <span class="ann">@RequestBody</span> <span class="cls">LoginRequestDTO</span> dados) {
+    <span class="typ">Authentication</span> autenticacao = authenticationManager.<span class="mtd">authenticate</span>(
+            <span class="kw">new</span> <span class="typ">UsernamePasswordAuthenticationToken</span>(dados.<span class="mtd">email</span>(), dados.<span class="mtd">senha</span>()));
+    <span class="kw">return new</span> <span class="cls">TokenResponseDTO</span>(jwtService.<span class="mtd">gerarToken</span>((<span class="typ">UserDetails</span>) autenticacao.<span class="mtd">getPrincipal</span>()));
+}</div>
+      <div class="output-block"><span style="color:#6c7086">// POST http://localhost:8080/api/auth/login   { "email": "ana@email.com", "senha": "123456" }</span>
+<span style="color:#a6e3a1">HTTP/1.1 200 OK</span>
+Content-Type: application/json
+
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ0YXNrbWFuYWdlci1hcGkiLCJzdWIiOiJhbmFAZW1haWwuY29tIiwicm9sZXMiOlsiUk9MRV9VU0VSIl0sImlhdCI6MTc5Njk0MDMwMCwiZXhwIjoxNzk2OTQ3NTAwfQ.ckUKmoNwjkDAQCt3m2GKPpYyN-bWpS_-67FZ4hSqfi4"
+}</div>
+    </div>
+
+    <!-- Card 10: Filtro JWT -->
+    <div class="card">
+      <div class="card-title">&#x1F6C2; O Filtro JWT (OncePerRequestFilter) <span class="pill pill-blue">Aula 14</span> <span class="pill pill-grad">JwtAuthFilter</span></div>
+      <p>É uma classe que <strong style="color:var(--text)">intercepta toda requisição</strong>. Fluxo lógico do slide:</p>
+      <p>&#x1F539; A requisição chega.<br/>
+      &#x1F539; O filtro procura o header <span class="ic">Authorization: Bearer &lt;token&gt;</span>?<br/>
+      &#x1F539; Se <strong style="color:var(--text)">NÃO</strong> encontrar: continua o fluxo (usuário não autenticado).<br/>
+      &#x1F539; Se encontrar: <strong style="color:var(--text)">a.</strong> valida a assinatura (usando o segredo); <strong style="color:var(--text)">b.</strong> verifica se o token expirou; <strong style="color:var(--text)">c.</strong> se válido, extrai o usuário do payload; <strong style="color:var(--text)">d.</strong> coloca o usuário no <span class="ic">SecurityContextHolder</span> (avisa ao Spring: "Este usuário está logado!").<br/>
+      &#x1F539; A requisição continua para o controlador.</p>
+      <div class="code-block"><span class="kw">package</span> br.org.irede.taskmanagerapi.security;
+
+<span class="ann">@Component</span>
+<span class="kw">public class</span> <span class="cls">JwtAuthFilter</span> <span class="kw">extends</span> <span class="typ">OncePerRequestFilter</span> {
+
+    <span class="kw">private final</span> <span class="cls">JwtService</span> jwtService;
+    <span class="kw">private final</span> <span class="typ">UserDetailsService</span> userDetailsService;
+
+    <span class="cmt">// construtor com os dois</span>
+
+    <span class="ann">@Override</span>
+    <span class="kw">protected void</span> <span class="mtd">doFilterInternal</span>(<span class="typ">HttpServletRequest</span> request, <span class="typ">HttpServletResponse</span> response,
+                                    <span class="typ">FilterChain</span> filterChain) <span class="kw">throws</span> <span class="typ">ServletException</span>, <span class="typ">IOException</span> {
+        <span class="typ">String</span> header = request.<span class="mtd">getHeader</span>(<span class="str">"Authorization"</span>);
+        <span class="kw">if</span> (header == <span class="kw">null</span> || !header.<span class="mtd">startsWith</span>(<span class="str">"Bearer "</span>)) {
+            filterChain.<span class="mtd">doFilter</span>(request, response);   <span class="cmt">// sem token: segue como anônimo</span>
+            <span class="kw">return</span>;
+        }
+        <span class="typ">String</span> token = header.<span class="mtd">substring</span>(<span class="num">7</span>);
+        <span class="kw">try</span> {
+            <span class="typ">String</span> email = jwtService.<span class="mtd">validarEObterEmail</span>(token);                <span class="cmt">// a. assinatura  b. expiração</span>
+            <span class="typ">UserDetails</span> usuario = userDetailsService.<span class="mtd">loadUserByUsername</span>(email);   <span class="cmt">// c. extrai o usuário</span>
+            <span class="typ">UsernamePasswordAuthenticationToken</span> autenticacao =
+                    <span class="kw">new</span> <span class="typ">UsernamePasswordAuthenticationToken</span>(usuario, <span class="kw">null</span>, usuario.<span class="mtd">getAuthorities</span>());
+            <span class="typ">SecurityContextHolder</span>.<span class="mtd">getContext</span>().<span class="mtd">setAuthentication</span>(autenticacao);   <span class="cmt">// d. "está logado!"</span>
+        } <span class="kw">catch</span> (<span class="typ">JWTVerificationException</span> | <span class="typ">UsernameNotFoundException</span> e) {
+            <span class="cmt">// token inválido, adulterado ou expirado: segue como anônimo (401 no fim da cadeia)</span>
+        }
+        filterChain.<span class="mtd">doFilter</span>(request, response);
+    }
+}</div>
+      <p style="margin-top:10px">No <span class="ic">SecurityConfig</span>, o passo 5 do slide e a troca do 403 pelo 401:</p>
+      <div class="code-block">        .<span class="mtd">exceptionHandling</span>(ex -&gt; ex
+                .<span class="mtd">authenticationEntryPoint</span>(<span class="kw">new</span> <span class="typ">HttpStatusEntryPoint</span>(<span class="typ">HttpStatus</span>.UNAUTHORIZED)));
+
+<span class="cmt">// 5. Adiciona nosso filtro JWT</span>
+http.<span class="mtd">addFilterBefore</span>(jwtAuthFilter, <span class="typ">UsernamePasswordAuthenticationFilter</span>.<span class="kw">class</span>);</div>
+      <div class="warn-block">&#x1F4CC; O filtro <strong>não</strong> responde 401 sozinho: ele só deixa de autenticar. Quem barra é a regra <span class="ic">anyRequest().authenticated()</span>, mais adiante na cadeia, chamando o ponto de entrada (<span class="ic">HttpStatusEntryPoint</span> &rarr; 401). Assim, <span class="ic">/api/auth/login</span> continua funcionando sem token. O filtro relê o usuário do banco a cada requisição: se ele for removido, o token deixa de valer na hora.</div>
+    </div>
+
+    <!-- Card 11: Segurança em nível de método -->
+    <div class="card">
+      <div class="card-title">&#x1F3F7; Segurança em Nível de Método e Anotações de Autorização <span class="pill pill-blue">Aula 14</span> <span class="pill pill-amber">@PreAuthorize</span></div>
+      <p>&#x1F539; Para usarmos anotações como <span class="ic">@PreAuthorize</span>, precisamos primeiro <strong style="color:var(--text)">habilitá-las</strong>. Adicione na sua classe de configuração de segurança:</p>
+      <div class="code-block"><span class="ann">@Configuration</span>
+<span class="ann">@EnableWebSecurity</span>
+<span class="ann">@EnableMethodSecurity</span> <span class="cmt">// Habilita a segurança nos métodos!</span>
+<span class="kw">public class</span> <span class="cls">SecurityConfig</span> {
+    <span class="cmt">// ...</span>
+}</div>
+      <p style="margin-top:10px"><strong style="color:var(--text)">Anotações de autorização</strong> (slide &rarr; Task Manager):</p>
+      <table>
+        <tr><th>Regra</th><th>Slide</th><th>No Task Manager</th></tr>
+        <tr><td class="left">Apenas logado (qualquer um)</td><td class="left"><span class="ic">@GetMapping("/meus-dados")</span><br/><span class="ic">@PreAuthorize("isAuthenticated()")</span></td><td class="left">já garantido por <span class="ic">anyRequest().authenticated()</span> para todo <span class="ic">/api/v1/**</span></td></tr>
+        <tr><td class="left">Apenas Admin</td><td class="left"><span class="ic">@PreAuthorize("hasRole('ADMIN')")</span></td><td class="left"><span class="ic">GET /api/v1/usuarios</span> (listar todos os usuários)</td></tr>
+        <tr><td class="left">Admin OU Usuário (múltiplas roles)</td><td class="left"><span class="ic">@GetMapping("/produtos")</span><br/><span class="ic">@PreAuthorize("hasAnyRole('ADMIN', 'USER')")</span></td><td class="left">equivale a "qualquer logado", já que só existem os dois papéis</td></tr>
+      </table>
+      <div class="code-block"><span class="cmt">// UsuarioController.java</span>
+<span class="ann">@GetMapping</span>
+<span class="ann">@PreAuthorize</span>(<span class="str">"hasRole('ADMIN')"</span>)
+<span class="kw">public</span> <span class="typ">List</span>&lt;<span class="cls">UsuarioResponseDTO</span>&gt; <span class="mtd">listar</span>() {
+    <span class="kw">return</span> usuarioService.<span class="mtd">listar</span>();
+}</div>
+      <p style="margin-top:8px">&#x1F539; <span class="ic">hasRole('ADMIN')</span> procura a autoridade <span class="ic">ROLE_ADMIN</span>: o prefixo <span class="ic">ROLE_</span> é colocado pelo Spring, tanto no <span class="ic">.roles(...)</span> do <span class="ic">UsuarioDetailsService</span> quanto na verificação.</p>
+      <p style="margin-top:6px">&#x1F539; <span class="ic">@PreAuthorize</span> avalia <strong style="color:var(--text)">antes</strong> de o método rodar. Se a expressão der <span class="ic">false</span>, o método nem executa e o Spring lança <span class="ic">AccessDeniedException</span> &rarr; 403.</p>
+    </div>
+
+    <!-- Card 12: @PreAuthorize de dono -->
+    <div class="card">
+      <div class="card-title">&#x1F464; @PreAuthorize de Dono: Cada Um nas Suas Tarefas <span class="pill pill-blue">Aula 14</span> <span class="pill pill-java">do planejamento</span></div>
+      <p>Papel não basta: Ana e Bruno são <span class="ic">USER</span>, mas a Ana não pode apagar a tarefa 4, que é do Bruno. A regra "é o dono?" fica num bean, chamado pelo nome dentro da expressão (<span class="ic">@autorizacao</span>):</p>
+      <div class="code-block"><span class="kw">package</span> br.org.irede.taskmanagerapi.security;
+
+<span class="ann">@Component</span>(<span class="str">"autorizacao"</span>)
+<span class="kw">public class</span> <span class="cls">Autorizacao</span> {
+
+    <span class="cmt">// TarefaRepository e UsuarioRepository injetados pelo construtor</span>
+
+    <span class="cmt">// Tarefa inexistente passa: o service responde 404</span>
+    <span class="kw">public boolean</span> <span class="mtd">ehDonoDaTarefa</span>(<span class="typ">Long</span> tarefaId, <span class="typ">Authentication</span> authentication) {
+        <span class="kw">return</span> !tarefaRepository.<span class="mtd">existsById</span>(tarefaId)
+                || tarefaRepository.<span class="mtd">existsByIdAndUsuarioEmail</span>(tarefaId, authentication.<span class="mtd">getName</span>());
+    }
+
+    <span class="kw">public boolean</span> <span class="mtd">ehOProprioUsuario</span>(<span class="typ">Long</span> usuarioId, <span class="typ">Authentication</span> authentication) {
+        <span class="kw">return</span> usuarioRepository.<span class="mtd">existsByIdAndEmail</span>(usuarioId, authentication.<span class="mtd">getName</span>());
+    }
+}
+
+<span class="cmt">// TarefaController.java — o mesmo em GET /{id}, PUT, PATCH e DELETE</span>
+<span class="ann">@DeleteMapping</span>(<span class="str">"/{id}"</span>)
+<span class="ann">@PreAuthorize</span>(<span class="str">"hasRole('ADMIN') or @autorizacao.ehDonoDaTarefa(#id, authentication)"</span>)
+<span class="kw">public</span> <span class="typ">ResponseEntity</span>&lt;<span class="typ">Void</span>&gt; <span class="mtd">excluir</span>(<span class="ann">@PathVariable</span> <span class="typ">Long</span> id) { ... }
+
+<span class="cmt">// POST: o dono vem do token, não mais de ?usuarioId=</span>
+<span class="ann">@PostMapping</span>
+<span class="kw">public</span> <span class="typ">ResponseEntity</span>&lt;<span class="cls">TarefaResponseDTO</span>&gt; <span class="mtd">criar</span>(<span class="ann">@Valid</span> <span class="ann">@RequestBody</span> <span class="cls">TarefaRequestDTO</span> dados,
+                                               <span class="typ">Authentication</span> authentication) {
+    <span class="cls">TarefaResponseDTO</span> criada = tarefaService.<span class="mtd">criarParaLogado</span>(authentication.<span class="mtd">getName</span>(), dados);
+    <span class="kw">return</span> <span class="typ">ResponseEntity</span>.<span class="mtd">status</span>(<span class="typ">HttpStatus</span>.CREATED).<span class="mtd">body</span>(criada);
+}
+
+<span class="cmt">// TarefaService.listar — USER só enxerga as próprias</span>
+<span class="kw">if</span> (logado.<span class="mtd">getPapel</span>() != <span class="typ">Papel</span>.ADMIN) {
+    filtro.<span class="mtd">setUsuarioId</span>(logado.<span class="mtd">getId</span>());
+}</div>
+      <p style="margin-top:8px">&#x1F539; <span class="ic">#id</span> é o parâmetro <span class="ic">id</span> do método; <span class="ic">authentication</span> é o que o filtro colocou no <span class="ic">SecurityContextHolder</span>. O <span class="ic">spring-boot-starter-parent</span> já compila com <span class="ic">-parameters</span>, então o Spring enxerga o nome <span class="ic">id</span>.</p>
+      <p style="margin-top:6px">&#x1F539; Nas rotas de usuário (<span class="ic">/usuarios/{id}</span>, <span class="ic">/usuarios/{usuarioId}/tarefas</span>): <span class="ic">hasRole('ADMIN') or @autorizacao.ehOProprioUsuario(#id, authentication)</span>.</p>
+      <div class="warn-block">&#x26A0; <strong>Armadilha real:</strong> o <span class="ic">GlobalExceptionHandler</span> da <span class="ic">v0.2.0</span> tem um <span class="ic">@ExceptionHandler(Exception.class)</span>. A <span class="ic">AccessDeniedException</span> do <span class="ic">@PreAuthorize</span> e a <span class="ic">BadCredentialsException</span> do login são lançadas dentro do controller, então caem nele e viram <strong>500</strong>. É preciso tratá-las antes, com handlers próprios: <span class="ic">AuthenticationException</span> &rarr; 401 ("E-mail ou senha inválidos") e <span class="ic">AccessDeniedException</span> &rarr; 403. O Spring escolhe o handler da exceção mais específica.</div>
+    </div>
+
+  </div><!-- /resumo1 -->
+
+  <!-- ═══ SIMULADOR ═══ -->
+  <div id="simulador1" class="section">
+
+    <!-- Part 1: Cadeia de filtros -->
+    <div class="card">
+      <div class="card-title">&#x1F6C2; Uma Requisição Pela Cadeia de Filtros <span class="pill pill-blue">Stepper</span> <span class="pill pill-grad">Aula 14</span></div>
+      <p style="margin-bottom:4px">Escolha o cenário e acompanhe a requisição desde o Postman até a resposta, passando pelo <span class="ic">JwtAuthFilter</span>, pelo <span class="ic">SecurityContextHolder</span>, pela regra do <span class="ic">SecurityConfig</span> e pelo <span class="ic">@PreAuthorize</span>.</p>
+      <div class="type-btns" id="fltOps">
+        <button class="type-btn active" onclick="setFltCenario('sem',this)">sem token</button>
+        <button class="type-btn" onclick="setFltCenario('ok',this)">Ana &rarr; tarefa 1</button>
+        <button class="type-btn" onclick="setFltCenario('adulterado',this)">token adulterado</button>
+        <button class="type-btn" onclick="setFltCenario('outro',this)">Ana &rarr; tarefa 4 (do Bruno)</button>
+      </div>
+      <div class="stepper" id="fltStepper">
+        <button class="step-btn active" onclick="setFltStep(0,this)">1. Postman</button>
+        <button class="step-btn" onclick="setFltStep(1,this)">2. Filtro JWT</button>
+        <button class="step-btn" onclick="setFltStep(2,this)">3. Contexto</button>
+        <button class="step-btn" onclick="setFltStep(3,this)">4. Regra da URL</button>
+        <button class="step-btn" onclick="setFltStep(4,this)">5. Regra do método</button>
+        <button class="step-btn" onclick="setFltStep(5,this)">6. Resposta</button>
+      </div>
+      <div class="code-block" id="fltCode" style="min-height:70px"></div>
+      <div class="output-label" id="fltOutLabel">Estado</div>
+      <div class="output-block" id="fltOut"></div>
+      <div class="warn-block" id="fltDesc"></div>
+    </div>
+
+    <!-- Part 2: Decodificador JWT -->
+    <div class="card">
+      <div class="card-title">&#x1F50D; Decodificador de JWT <span class="pill pill-blue">Seletor</span> <span class="pill pill-red">não é criptografia</span></div>
+      <p style="margin-bottom:4px">Tokens reais, gerados com o <span class="ic">JwtService</span> do Task Manager (java-jwt, HS256). Veja o que qualquer pessoa consegue ler e o que só o servidor consegue verificar:</p>
+      <div class="type-btns" id="jwtOps">
+        <button class="type-btn active" onclick="runJwt('ana',this)">token da Ana</button>
+        <button class="type-btn" onclick="runJwt('admin',this)">token do Admin</button>
+        <button class="type-btn" onclick="runJwt('adulterado',this)">Ana "vira" admin</button>
+        <button class="type-btn" onclick="runJwt('expirado',this)">token de 01/12</button>
+      </div>
+      <div class="output-label">Token (header . payload . signature)</div>
+      <div class="code-block" id="jwtToken" style="white-space:pre-wrap;word-break:break-all"></div>
+      <div class="output-label">Decodificado (Base64URL &rarr; JSON)</div>
+      <div class="code-block" id="jwtDec"></div>
+      <div class="output-label">JwtService.validarEObterEmail(token)</div>
+      <div class="output-block" id="jwtVer"></div>
+      <div class="warn-block" id="jwtDesc"></div>
+    </div>
+
+    <!-- Part 3: Quem pode o quê -->
+    <div class="card">
+      <div class="card-title">&#x1F464; Quem Pode o Quê <span class="pill pill-blue">Cenário A/B</span> <span class="pill pill-grad">USER &times; ADMIN</span></div>
+      <p style="margin-bottom:4px">Ana (<span class="ic">USER</span>, dona das tarefas 1 a 3) e Admin (<span class="ic">ADMIN</span>) fazem as mesmas requisições. Compare a regra que decide e a resposta:</p>
+      <div class="type-btns" id="qpOps">
+        <button class="type-btn active" onclick="runQp('loginErrado',this)">login com senha errada</button>
+        <button class="type-btn" onclick="runQp('anaLista',this)">Ana: GET /tarefas</button>
+        <button class="type-btn" onclick="runQp('adminLista',this)">Admin: GET /tarefas</button>
+        <button class="type-btn" onclick="runQp('anaUsuarios',this)">Ana: GET /usuarios</button>
+        <button class="type-btn" onclick="runQp('adminUsuarios',this)">Admin: GET /usuarios</button>
+        <button class="type-btn" onclick="runQp('anaDelete4',this)">Ana: DELETE /tarefas/4</button>
+        <button class="type-btn" onclick="runQp('anaPost',this)">Ana: POST /tarefas</button>
+      </div>
+      <div class="output-label">Requisição</div>
+      <div class="code-block" id="qpReq"></div>
+      <div class="output-label">Regra que decide</div>
+      <div class="code-block" id="qpRegra"></div>
+      <div class="output-label">Resposta no Postman</div>
+      <div class="output-block" id="qpResp"></div>
+      <div class="warn-block" id="qpDesc"></div>
+    </div>
+
+  </div><!-- /simulador1 -->
+
+  <!-- ═══ EXERCÍCIOS ═══ -->
+  <div id="exercicios1" class="section">
+
+    <div class="score-bar-area">
+      <div>
+        <div class="score-val"><span id="scoreVal1">0</span>/5</div>
+        <div class="score-label">acertos</div>
+      </div>
+      <div style="flex:1">
+        <div class="score-track"><div class="score-fill" id="scoreBar1"></div></div>
+      </div>
+    </div>
+
+    <!-- Ex 1 -->
+    <div class="ex-block" id="ex1-0">
+      <div class="ex-q">Questão 1 &mdash; Autenticação responde "quem é você?" e autorização responde "o que você pode fazer?". Por isso a autorização só acontece depois que o usuário foi autenticado.</div>
+      <div class="choices">
+        <button class="choice" onclick="answer1(0,this,true)">Verdadeiro</button>
+        <button class="choice" onclick="answer1(0,this,false)">Falso</button>
+      </div>
+      <div class="feedback" id="fb1-0"></div>
+    </div>
+
+    <!-- Ex 2 -->
+    <div class="ex-block" id="ex1-1">
+      <div class="ex-q">Questão 2 &mdash; O payload de um JWT é criptografado com o segredo do servidor; por isso é seguro guardar nele dados como a senha ou o CPF do usuário.</div>
+      <div class="choices">
+        <button class="choice" onclick="answer1(1,this,false)">Verdadeiro</button>
+        <button class="choice" onclick="answer1(1,this,true)">Falso</button>
+      </div>
+      <div class="feedback" id="fb1-1"></div>
+    </div>
+
+    <!-- Ex 3 -->
+    <div class="ex-block" id="ex1-2">
+      <div class="ex-q">Questão 3 &mdash; Só de adicionar o <code class="ic">spring-boot-starter-security</code>, o Spring já deixa a API pronta para REST: stateless, sem formulário de login e sem CSRF.</div>
+      <div class="choices">
+        <button class="choice" onclick="answer1(2,this,false)">Verdadeiro</button>
+        <button class="choice" onclick="answer1(2,this,true)">Falso</button>
+      </div>
+      <div class="feedback" id="fb1-2"></div>
+    </div>
+
+    <!-- Ex 4 -->
+    <div class="ex-block" id="ex1-3">
+      <div class="ex-q">Questão 4 &mdash; Quando a requisição chega sem o cabeçalho <code class="ic">Authorization: Bearer</code>, o <code class="ic">JwtAuthFilter</code> apenas continua o fluxo sem autenticar; quem barra a rota protegida é a regra <code class="ic">anyRequest().authenticated()</code>.</div>
+      <div class="choices">
+        <button class="choice" onclick="answer1(3,this,true)">Verdadeiro</button>
+        <button class="choice" onclick="answer1(3,this,false)">Falso</button>
+      </div>
+      <div class="feedback" id="fb1-3"></div>
+    </div>
+
+    <!-- Ex 5 -->
+    <div class="ex-block" id="ex1-4">
+      <div class="ex-q">Questão 5 &mdash; Para que <code class="ic">@PreAuthorize("hasRole('ADMIN')")</code> funcione no <code class="ic">UsuarioController</code>, a configuração de segurança precisa estar anotada com <code class="ic">@EnableMethodSecurity</code>.</div>
+      <div class="choices">
+        <button class="choice" onclick="answer1(4,this,true)">Verdadeiro</button>
+        <button class="choice" onclick="answer1(4,this,false)">Falso</button>
+      </div>
+      <div class="feedback" id="fb1-4"></div>
+    </div>
+
+  </div><!-- /exercicios1 -->
+
+  <!-- ═══ QUESTIONÁRIOS ═══ -->
+  <div id="questionarios1" class="section">
+    <div class="card">
+      <div class="card-title">&#x1F4DD; Questionários</div>
+      <p style="margin-bottom:1rem">Teste seu conhecimento com os questionários abaixo. Cada arquivo contém questões de verdadeiro ou falso e exercícios práticos de implementação.</p>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <a class="grad-btn" href="questionario-a07-01.html">&#x1F4CB; Quiz 01 &mdash; AuthN, AuthZ, Stateless e JWT</a>
+        <a class="grad-btn" href="questionario-a07-02.html" style="background:linear-gradient(270deg,#00c896 0%,#00a0cc 100%)">&#x1F4CB; Quiz 02 &mdash; SecurityFilterChain, Filtro JWT e @PreAuthorize</a>
+        <a class="grad-btn" href="questionario-a07-03.html" style="background:linear-gradient(270deg,#cba6f7 0%,#8d62ff 100%)">&#x1F6E0; Implementação &mdash; Registro, Login JWT e Regra de Dono no Task Manager</a>
+      </div>
+    </div>
+  </div><!-- /questionarios1 -->
+
+  <!-- ═══ CURIOSIDADES ═══ -->
+  <div id="curiosidades1" class="section">
+    <div class="card">
+      <div class="card-title">&#x1F680; Curiosidades sobre JWT, BCrypt e Spring Security</div>
+
+      <div class="curi-item">
+        <div class="curi-icon">&#x1F5E3;</div>
+        <div>
+          <div class="curi-title">JWT se pronuncia "jót"</div>
+          <div class="curi-body">O JWT é definido pela <strong>RFC 7519</strong>, de 2015. A própria RFC sugere a pronúncia: a mesma da palavra inglesa <em>"jot"</em>. As claims <code>iss</code>, <code>sub</code>, <code>exp</code> e <code>iat</code> que usamos no Task Manager são as "claims registradas" dessa RFC; <code>roles</code> é uma claim nossa.</div>
+        </div>
+      </div>
+
+      <div class="curi-item">
+        <div class="curi-icon">&#x1F6A8;</div>
+        <div>
+          <div class="curi-title">O ataque do "alg": "none"</div>
+          <div class="curi-body">A especificação permite um JWT sem assinatura, com <code>"alg": "none"</code>. Em 2015, Tim McLean mostrou que várias bibliotecas aceitavam esse token como válido: bastava trocar o header e apagar a assinatura. Por isso o <code>JwtService</code> fixa o algoritmo do lado do servidor (<code>JWT.require(algoritmo)</code>) em vez de confiar no que vem no header.</div>
+        </div>
+      </div>
+
+      <div class="curi-item">
+        <div class="curi-icon">&#x1F42C;</div>
+        <div>
+          <div class="curi-title">BCrypt nasceu em 1999</div>
+          <div class="curi-body">O BCrypt foi apresentado por <strong>Niels Provos e David Mazières</strong> na conferência USENIX de 1999, baseado na cifra Blowfish. O número em <code>$2a$10$</code> é o <strong>custo</strong>: 2<sup>10</sup> rodadas. Ele foi feito para ser lento de propósito, e o custo pode subir conforme os computadores ficam mais rápidos.</div>
+        </div>
+      </div>
+
+      <div class="curi-item">
+        <div class="curi-icon">&#x1F3AB;</div>
+        <div>
+          <div class="curi-title">Por que "Bearer"?</div>
+          <div class="curi-body">O esquema <code>Authorization: Bearer</code> vem da <strong>RFC 6750</strong> (2012), do OAuth 2.0. <em>Bearer</em> é "portador": qualquer um que tenha o token pode usá-lo, sem provar mais nada. Por isso o token tem prazo de validade curto e só deve trafegar por HTTPS.</div>
+        </div>
+      </div>
+
+      <div class="curi-item">
+        <div class="curi-icon">&#x1F36A;</div>
+        <div>
+          <div class="curi-title">CSRF só existe por causa dos cookies</div>
+          <div class="curi-body">No ataque CSRF, um site malicioso faz o navegador da vítima enviar uma requisição para outro site, e o navegador anexa <strong>sozinho</strong> o cookie de sessão. Com o token no cabeçalho <code>Authorization</code>, que o navegador não envia automaticamente, esse ataque não funciona. É por isso que a documentação do Spring Security considera razoável desligar o CSRF em APIs stateless que não usam cookies.</div>
+        </div>
+      </div>
+
+      <div class="curi-item">
+        <div class="curi-icon">&#x1F4DC;</div>
+        <div>
+          <div class="curi-title">Spring Security já se chamou Acegi</div>
+          <div class="curi-body">O projeto começou em 2003, criado por Ben Alex, com o nome <strong>Acegi Security System for Spring</strong>. Virou oficialmente <strong>Spring Security</strong> na versão 2.0, em 2008. A ideia central não mudou: uma cadeia de filtros na frente da aplicação, que é exatamente onde o <code>JwtAuthFilter</code> se encaixa.</div>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /curiosidades1 -->
+
+  <!-- ═══ LINKS ═══ -->
+  <div id="links1" class="section">
+    <div class="card">
+      <div class="card-title">&#x1F517; Links Úteis</div>
+      <div style="display:flex;flex-direction:column;gap:14px;margin-top:4px">
+
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px">&#x23EA; Assunto Anterior</div>
+          <a class="link-item" href="../assunto06/index.html">Assunto 06 &mdash; Integração com Banco de Dados e DTOs e Boas Práticas e Padrões RESTful</a>
+        </div>
+
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px">&#x23E9; Próximo Assunto</div>
+          <a class="link-item" href="../index.html#assunto08">Assunto 08 &mdash; Documentação de API com Swagger/OpenAPI e Desenvolvimento de Projeto (disponível em 15/12)</a>
+        </div>
+
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px">&#x1F4CE; Citado no Slide &mdash; Autenticação e Autorização</div>
+          <a class="link-item" href="https://lindbakk.com/blog/authorisation-patterns-for-monoliths-and-microservices" target="_blank">https://lindbakk.com/blog/authorisation-patterns-for-monoliths-and-microservices</a>
+        </div>
+
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px">&#x1F6E0; Task Manager API &mdash; Repositório da Turma</div>
+          <a class="link-item" href="https://github.com/irede-java-c2/taskmanager-api" target="_blank">https://github.com/irede-java-c2/taskmanager-api</a>
+        </div>
+
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px">&#x1F3F7; Código das Aulas</div>
+          <span class="link-item" style="color:var(--muted)">aula-13 &mdash; SecurityConfig stateless e registro com BCrypt (disponível após a aula)</span><br/>
+          <span class="link-item" style="color:var(--muted)">aula-14 &mdash; Login com JWT, filtro e @PreAuthorize de dono (disponível após a aula)</span>
+        </div>
+
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px">&#x1F6E1; Spring Security &mdash; Arquitetura (cadeia de filtros)</div>
+          <a class="link-item" href="https://docs.spring.io/spring-security/reference/servlet/architecture.html" target="_blank">https://docs.spring.io/spring-security/reference/servlet/architecture.html</a>
+        </div>
+
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px">&#x1F6E1; Spring Security &mdash; Autorização de Requisições e de Métodos</div>
+          <a class="link-item" href="https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html" target="_blank">https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html</a><br/>
+          <a class="link-item" href="https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html" target="_blank">https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html</a>
+        </div>
+
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px">&#x1F6E1; Spring Security &mdash; Armazenamento de Senhas e CSRF</div>
+          <a class="link-item" href="https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html" target="_blank">https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html</a><br/>
+          <a class="link-item" href="https://docs.spring.io/spring-security/reference/features/exploits/csrf.html" target="_blank">https://docs.spring.io/spring-security/reference/features/exploits/csrf.html</a>
+        </div>
+
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px">&#x1F511; java-jwt (Auth0) &mdash; Repositório e Documentação</div>
+          <a class="link-item" href="https://github.com/auth0/java-jwt" target="_blank">https://github.com/auth0/java-jwt</a>
+        </div>
+
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px">&#x1F50D; jwt.io &mdash; Decodificador de Tokens</div>
+          <a class="link-item" href="https://jwt.io/" target="_blank">https://jwt.io/</a>
+        </div>
+
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px">&#x1F4DC; RFC 7519 (JWT) e RFC 6750 (Bearer Token)</div>
+          <a class="link-item" href="https://www.rfc-editor.org/rfc/rfc7519" target="_blank">https://www.rfc-editor.org/rfc/rfc7519</a><br/>
+          <a class="link-item" href="https://www.rfc-editor.org/rfc/rfc6750" target="_blank">https://www.rfc-editor.org/rfc/rfc6750</a>
+        </div>
+
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px">&#x1F468;&#x200D;&#x1F3EB; Instrutor das Aulas 13 e 14</div>
+          <a href="https://github.com/alex-girao" target="_blank" style="display:inline-flex;align-items:center;gap:12px;padding:10px 16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface2);text-decoration:none">
+            <img src="https://avatars.githubusercontent.com/u/3129090?v=4" alt="Alex Girão" width="44" height="44" style="border-radius:50%;border:2px solid rgba(141,98,255,.35)"/>
+            <span>
+              <span style="display:block;font-size:14px;font-weight:700;color:var(--text);font-family:'JetBrains Mono',monospace">Alex Girão</span>
+              <span style="display:block;font-size:12px;color:var(--accent);font-family:'JetBrains Mono',monospace">github.com/alex-girao</span>
+            </span>
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </div><!-- /links1 -->
+
+  </div><!-- /aula01 -->
+
+</div><!-- /wrap -->
+
+<footer>
+  Capacita Brasil &mdash; <span>iRede</span> &mdash; Material Interativo de Java
+</footer>
+
+<script>
+function showTab(t, btn) {
+  document.querySelectorAll('#aula01 .section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('#aula01 .tab').forEach(b => b.classList.remove('active'));
+  document.getElementById(t).classList.add('active');
+  btn.classList.add('active');
+}
+
+/* ── Utilitários ── */
+const CMT = s => '<span style="color:#6c7086">' + s + '</span>';
+const OUT = s => '<span style="color:#cdd6f4">' + s + '</span>';
+const INF = s => '<span style="color:#89dceb">' + s + '</span>';
+const ERR = s => '<span style="color:#f38ba8">' + s + '</span>';
+const OK  = s => '<span style="color:#a6e3a1">' + s + '</span>';
+const HEAD = (status, extra) => (status.startsWith('2') ? '<span style="color:#a6e3a1">' : '<span style="color:#f38ba8">') + 'HTTP/1.1 ' + status + '</span>\n'
+  + (extra || '') + 'Date: Thu, 10 Dec 2026 22:07:31 GMT\n';
+const JSON_CT = 'Content-Type: application/json\n';
+const ERRO = (status, erro, msg, caminho) => `{
+  "timestamp": "2026-12-10T22:07:31.482915Z",
+  "status": ${status},
+  "erro": "${erro}",
+  "mensagem": "${msg}",
+  "caminho": "${caminho}",
+  "detalhes": [ ]
+}`;
+
+/* Tokens reais (java-jwt 4.4.0, HS256, segredo de desenvolvimento) */
+const TK_ANA = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ0YXNrbWFuYWdlci1hcGkiLCJzdWIiOiJhbmFAZW1haWwuY29tIiwicm9sZXMiOlsiUk9MRV9VU0VSIl0sImlhdCI6MTc5Njk0MDMwMCwiZXhwIjoxNzk2OTQ3NTAwfQ.ckUKmoNwjkDAQCt3m2GKPpYyN-bWpS_-67FZ4hSqfi4';
+const TK_ADMIN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ0YXNrbWFuYWdlci1hcGkiLCJzdWIiOiJhZG1pbkBlbWFpbC5jb20iLCJyb2xlcyI6WyJST0xFX0FETUlOIl0sImlhdCI6MTc5Njk0MDMwMCwiZXhwIjoxNzk2OTQ3NTAwfQ.HB3bZqnuycxWS7X0sh0vUATGDo4jfGypWwCKQxYC1RQ';
+const TK_ADULT = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ0YXNrbWFuYWdlci1hcGkiLCJzdWIiOiJhZG1pbkBlbWFpbC5jb20iLCJyb2xlcyI6WyJST0xFX0FETUlOIl0sImlhdCI6MTc5Njk0MDMwMCwiZXhwIjoxNzk2OTQ3NTAwfQ.ckUKmoNwjkDAQCt3m2GKPpYyN-bWpS_-67FZ4hSqfi4';
+const TK_EXP = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJ0YXNrbWFuYWdlci1hcGkiLCJzdWIiOiJhbmFAZW1haWwuY29tIiwicm9sZXMiOlsiUk9MRV9VU0VSIl0sImlhdCI6MTc5NjE2MjcwMCwiZXhwIjoxNzk2MTY5OTAwfQ.x3icYSYnoxCBNiRaCcsgyd58wEd2yq2P2gM5ITrxu5Q';
+const curto = t => t.slice(0, 24) + '...' + t.slice(-10);
+
+const SQL_USUARIO_EMAIL = `Hibernate:
+    select
+        u1_0.id,
+        u1_0.email,
+        u1_0.nome,
+        u1_0.papel,
+        u1_0.senha
+    from
+        usuarios u1_0
+    where
+        u1_0.email=?`;
+const SQL_DONO = id => `Hibernate:
+    select
+        count(*)
+    from
+        tarefas t1_0
+    where
+        t1_0.id=?
+Hibernate:
+    select
+        t1_0.id
+    from
+        tarefas t1_0
+    join
+        usuarios u1_0
+            on u1_0.id=t1_0.usuario_id
+    where
+        t1_0.id=?
+        and u1_0.email=?
+    fetch
+        first ? rows only`;
+const JSON_T1 = `{
+  "id": 1,
+  "titulo": "Estudar JPA",
+  "descricao": "Revisar @Entity e @Id",
+  "prioridade": "ALTA",
+  "prazo": "2026-11-05",
+  "concluida": false,
+  "usuarioId": 1,
+  "etiquetas": [ "Estudo", "Urgente" ]
+}`;
+
+/* ── Simulador 1: Cadeia de filtros ── */
+const FILTRO_SEM = `<span class="kw">if</span> (header == <span class="kw">null</span> || !header.<span class="mtd">startsWith</span>(<span class="str">"Bearer "</span>)) {
+    filterChain.<span class="mtd">doFilter</span>(request, response);   <span class="cmt">// sem token: segue como anônimo</span>
+    <span class="kw">return</span>;
+}`;
+const FILTRO_COM = `<span class="typ">String</span> token = header.<span class="mtd">substring</span>(<span class="num">7</span>);
+<span class="kw">try</span> {
+    <span class="typ">String</span> email = jwtService.<span class="mtd">validarEObterEmail</span>(token);                <span class="cmt">// a + b</span>
+    <span class="typ">UserDetails</span> usuario = userDetailsService.<span class="mtd">loadUserByUsername</span>(email);   <span class="cmt">// c</span>
+    <span class="typ">SecurityContextHolder</span>.<span class="mtd">getContext</span>().<span class="mtd">setAuthentication</span>(...);         <span class="cmt">// d</span>
+} <span class="kw">catch</span> (<span class="typ">JWTVerificationException</span> | <span class="typ">UsernameNotFoundException</span> e) {
+    <span class="cmt">// segue como anônimo</span>
+}
+filterChain.<span class="mtd">doFilter</span>(request, response);`;
+const REGRA_AUTH = `.<span class="mtd">authorizeHttpRequests</span>(authz -&gt; authz
+        .<span class="mtd">requestMatchers</span>(<span class="str">"/api/auth/**"</span>).<span class="mtd">permitAll</span>()
+        .<span class="mtd">anyRequest</span>().<span class="mtd">authenticated</span>())     <span class="cmt">// ← /api/v1/tarefas/** cai aqui</span>
+.<span class="mtd">exceptionHandling</span>(ex -&gt; ex
+        .<span class="mtd">authenticationEntryPoint</span>(<span class="kw">new</span> <span class="typ">HttpStatusEntryPoint</span>(<span class="typ">HttpStatus</span>.UNAUTHORIZED)))`;
+const PRE_TAREFA = `<span class="ann">@GetMapping</span>(<span class="str">"/{id}"</span>)
+<span class="ann">@PreAuthorize</span>(<span class="str">"hasRole('ADMIN') or @autorizacao.ehDonoDaTarefa(#id, authentication)"</span>)
+<span class="kw">public</span> <span class="cls">TarefaResponseDTO</span> <span class="mtd">buscarPorId</span>(<span class="ann">@PathVariable</span> <span class="typ">Long</span> id) { ... }`;
+const ANONIMO = OUT('Authentication = AnonymousAuthenticationToken\n  principal   = "anonymousUser"\n  authorities = [ROLE_ANONYMOUS]\n  isAuthenticated() → ') + ERR('false (para as regras de acesso)');
+const ANA_CTX = OUT('Authentication = UsernamePasswordAuthenticationToken\n  principal   = User[username=ana@email.com, password=[PROTECTED]]\n  authorities = [ROLE_USER]\n  isAuthenticated() → ') + OK('true');
+const RESP_401 = HEAD('401 Unauthorized', 'Content-Length: 0\n') + '\n' + CMT('(sem corpo: quem respondeu foi o HttpStatusEntryPoint, antes do controller)');
+
+const FLT_STEPS = {
+  sem: [
+    { code: CMT('// Postman: GET {{baseUrl}}/tarefas/1 — aba Authorization: No Auth'),
+      label: 'Cabeçalhos enviados',
+      out: OUT('GET /api/v1/tarefas/1 HTTP/1.1\nHost: localhost:8080\nAccept: */*\n') + ERR('(nenhum Authorization)'),
+      desc: '&#x1F539; Sem token, o cliente não está provando quem é. Em uma API stateless não há sessão para "lembrar" de um login anterior.' },
+    { code: FILTRO_SEM,
+      label: 'JwtAuthFilter',
+      out: OUT('header Authorization = null  →  filterChain.doFilter(...)  ') + CMT('// não autentica, não bloqueia'),
+      desc: '&#x1F539; É o "Se NÃO encontrar: continua o fluxo" do slide. O filtro não decide se a rota é pública ou protegida: ele só tenta reconhecer o usuário.' },
+    { code: CMT('// AnonymousAuthenticationFilter (do Spring) preenche o contexto vazio'),
+      label: 'SecurityContextHolder',
+      out: ANONIMO,
+      desc: '&#x1F539; Como ninguém se autenticou, o Spring coloca um usuário <strong>anônimo</strong> no contexto.' },
+    { code: REGRA_AUTH,
+      label: 'AuthorizationFilter',
+      out: ERR('anyRequest().authenticated() → anônimo → AccessDeniedException\n') + OUT('ExceptionTranslationFilter: usuário anônimo → authenticationEntryPoint.commence(...)'),
+      desc: '&#x1F539; É aqui que a rota é barrada: a regra do <span class="ic">SecurityConfig</span> exige alguém autenticado. Como o usuário é anônimo, o Spring chama o <strong>ponto de entrada</strong>, que no Task Manager responde 401.' },
+    { code: PRE_TAREFA,
+      label: '@PreAuthorize',
+      out: CMT('(não executado: a requisição parou no passo 4, o controller nem foi chamado)'),
+      desc: '&#x1F539; A segurança por URL (filtros) roda <strong>antes</strong> da segurança por método. Nenhuma linha do <span class="ic">TarefaController</span> executou e nenhum SQL foi para o banco.' },
+    { code: CMT('// resposta do HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)'),
+      label: 'Resposta no Postman',
+      out: RESP_401,
+      desc: '&#x1F539; <strong>401</strong> = "não sei quem você é" (AuthN). Sem a linha do <span class="ic">exceptionHandling</span>, o Spring responderia 403, como ao fim da aula 13.' }
+  ],
+  ok: [
+    { code: CMT('// Postman: GET {{baseUrl}}/tarefas/1 — Authorization: Bearer Token {{token}}'),
+      label: 'Cabeçalhos enviados',
+      out: OUT('GET /api/v1/tarefas/1 HTTP/1.1\nHost: localhost:8080\nAuthorization: Bearer ' + curto(TK_ANA)),
+      desc: '&#x1F539; O token foi recebido no <span class="ic">POST /api/auth/login</span> e guardado na variável <span class="ic">{{token}}</span> da coleção. Ele vai em <strong>toda</strong> requisição.' },
+    { code: FILTRO_COM,
+      label: 'JwtAuthFilter',
+      out: OK('a. assinatura HMAC-SHA256 confere com o segredo\nb. exp 2026-12-11T00:05:00Z ainda no futuro\n') + OUT('c. sub = "ana@email.com" → loadUserByUsername\n\n' + SQL_USUARIO_EMAIL),
+      desc: '&#x1F539; Os passos a, b e c do slide. O <span class="ic">verify</span> do java-jwt confere assinatura, emissor e datas de uma vez. Depois o filtro relê a Ana do banco: se ela tivesse sido removida, o token deixaria de valer.' },
+    { code: `<span class="typ">SecurityContextHolder</span>.<span class="mtd">getContext</span>().<span class="mtd">setAuthentication</span>(
+        <span class="kw">new</span> <span class="typ">UsernamePasswordAuthenticationToken</span>(usuario, <span class="kw">null</span>, usuario.<span class="mtd">getAuthorities</span>()));`,
+      label: 'SecurityContextHolder',
+      out: ANA_CTX,
+      desc: '&#x1F539; Passo d: "Avisa ao Spring: Este usuário está logado!". O contexto vale só para <strong>esta</strong> requisição. Com <span class="ic">STATELESS</span>, nada é guardado em sessão.' },
+    { code: REGRA_AUTH,
+      label: 'AuthorizationFilter',
+      out: OK('anyRequest().authenticated() → ana@email.com está autenticada → segue para o controller'),
+      desc: '&#x1F539; A regra por URL só pergunta "está logado?". Quem decide <strong>qual</strong> tarefa a Ana pode ver é o <span class="ic">@PreAuthorize</span>.' },
+    { code: PRE_TAREFA,
+      label: '@PreAuthorize',
+      out: OUT('hasRole(\'ADMIN\')                       → false (ROLE_USER)\n@autorizacao.ehDonoDaTarefa(1, ana)     → ') + OK('true') + '\n\n' + OUT(SQL_DONO(1)),
+      desc: '&#x1F539; O <span class="ic">or</span> precisa de um lado verdadeiro. A Ana não é ADMIN, mas é dona da tarefa 1. A expressão é avaliada <strong>antes</strong> de o método rodar.' },
+    { code: CMT('// TarefaService.buscarPorId(1) → TarefaResponseDTO.de(tarefa)'),
+      label: 'Resposta no Postman',
+      out: HEAD('200 OK', JSON_CT) + '\n' + JSON_T1,
+      desc: '&#x1F539; Só agora o service executa e busca a tarefa. Do lado da Ana, nada mudou em relação à <span class="ic">v0.2.0</span>, além do cabeçalho <span class="ic">Authorization</span>.' }
+  ],
+  adulterado: [
+    { code: CMT('// Postman: GET {{baseUrl}}/tarefas/4 — Bearer com o payload editado à mão'),
+      label: 'Cabeçalhos enviados',
+      out: OUT('GET /api/v1/tarefas/4 HTTP/1.1\nAuthorization: Bearer ' + curto(TK_ADULT) + '\n\n') + CMT('payload editado: "sub":"admin@email.com", "roles":["ROLE_ADMIN"]\nassinatura: a original do token da Ana'),
+      desc: '&#x1F539; A Ana decodificou o próprio token, trocou o e-mail e o papel para os do admin e codificou de novo em Base64. Ela não tem o segredo, então manteve a assinatura antiga.' },
+    { code: FILTRO_COM,
+      label: 'JwtAuthFilter',
+      out: ERR('com.auth0.jwt.exceptions.SignatureVerificationException:\n  The Token\'s Signature resulted invalid when verified using the Algorithm: HmacSHA256\n') + OUT('→ catch: segue como anônimo'),
+      desc: '&#x1F539; <strong>Integridade</strong>: o servidor recalcula o HMAC de header + payload com o segredo, e o resultado não bate com a assinatura enviada. O payload foi alterado.' },
+    { code: CMT('// o filtro não chamou setAuthentication'),
+      label: 'SecurityContextHolder',
+      out: ANONIMO,
+      desc: '&#x1F539; Um token inválido é tratado como <strong>nenhum</strong> token. A tentativa não ganha nem os direitos da Ana.' },
+    { code: REGRA_AUTH,
+      label: 'AuthorizationFilter',
+      out: ERR('anyRequest().authenticated() → anônimo → entry point'),
+      desc: '&#x1F539; Mesmo caminho do cenário "sem token".' },
+    { code: PRE_TAREFA,
+      label: '@PreAuthorize',
+      out: CMT('(não executado)'),
+      desc: '&#x1F539; O <span class="ic">hasRole(\'ADMIN\')</span> nem chegou a ser avaliado: o papel falso no payload nunca foi levado em conta.' },
+    { code: CMT('// resposta do HttpStatusEntryPoint'),
+      label: 'Resposta no Postman',
+      out: RESP_401,
+      desc: '&#x1F539; É por isso que o slide diz "verificado, não criptografado": todo mundo pode <strong>ler</strong> o payload, mas ninguém sem o segredo consegue <strong>alterá-lo</strong> sem ser descoberto.' }
+  ],
+  outro: [
+    { code: CMT('// Postman: GET {{baseUrl}}/tarefas/4 — Bearer {{token}} da Ana'),
+      label: 'Cabeçalhos enviados',
+      out: OUT('GET /api/v1/tarefas/4 HTTP/1.1\nAuthorization: Bearer ' + curto(TK_ANA)),
+      desc: '&#x1F539; Token válido, mas a tarefa 4 ("Configurar PostgreSQL") é do Bruno.' },
+    { code: FILTRO_COM,
+      label: 'JwtAuthFilter',
+      out: OK('a. assinatura ok   b. não expirou\n') + OUT('c. sub = "ana@email.com"\n\n' + SQL_USUARIO_EMAIL),
+      desc: '&#x1F539; Autenticação perfeita: o servidor sabe que é a Ana.' },
+    { code: CMT('// contexto preenchido com a Ana'),
+      label: 'SecurityContextHolder',
+      out: ANA_CTX,
+      desc: '&#x1F539; AuthN ok. Agora falta a AuthZ: "o que a Ana pode fazer?".' },
+    { code: REGRA_AUTH,
+      label: 'AuthorizationFilter',
+      out: OK('anyRequest().authenticated() → ok, segue'),
+      desc: '&#x1F539; Pela URL, qualquer usuário logado passa. Sem o <span class="ic">@PreAuthorize</span> de dono, a Ana leria a tarefa do Bruno, que era exatamente o furo da <span class="ic">v0.2.0</span>.' },
+    { code: PRE_TAREFA,
+      label: '@PreAuthorize',
+      out: OUT('hasRole(\'ADMIN\')                       → false\n@autorizacao.ehDonoDaTarefa(4, ana)     → ') + ERR('false') + '\n' + ERR('→ AuthorizationDeniedException: Access Denied\n') + OUT('→ GlobalExceptionHandler.acessoNegado(...)'),
+      desc: '&#x1F539; Os dois lados do <span class="ic">or</span> deram falso: o método <span class="ic">buscarPorId</span> nem é chamado. A exceção sai do controller e é tratada pelo nosso handler de <span class="ic">AccessDeniedException</span>.' },
+    { code: `<span class="ann">@ExceptionHandler</span>(<span class="typ">AccessDeniedException</span>.<span class="kw">class</span>)
+<span class="kw">public</span> <span class="typ">ResponseEntity</span>&lt;<span class="cls">ErroResponse</span>&gt; <span class="mtd">acessoNegado</span>(...) { ... }   <span class="cmt">// → 403</span>`,
+      label: 'Resposta no Postman',
+      out: HEAD('403 Forbidden', JSON_CT) + '\n' + ERRO(403, 'Forbidden', 'Você não tem permissão para acessar este recurso', '/api/v1/tarefas/4'),
+      desc: '&#x1F539; <strong>403</strong> = "sei quem você é, mas você não pode" (AuthZ). Sem o handler específico, o <span class="ic">@ExceptionHandler(Exception.class)</span> da <span class="ic">v0.2.0</span> transformaria isso em 500.' }
+  ]
+};
+let fltCenario = 'sem';
+
+function setFltCenario(c, btn) {
+  document.querySelectorAll('#fltOps .type-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  fltCenario = c;
+  setFltStep(0, document.querySelectorAll('#fltStepper .step-btn')[0]);
+}
+
+function setFltStep(i, btn) {
+  document.querySelectorAll('#fltStepper .step-btn').forEach((b, idx) => {
+    b.classList.remove('active');
+    if (idx < i) b.classList.add('past'); else b.classList.remove('past');
+  });
+  btn.classList.add('active');
+  const s = FLT_STEPS[fltCenario][i];
+  document.getElementById('fltCode').innerHTML = s.code;
+  document.getElementById('fltOutLabel').textContent = s.label;
+  document.getElementById('fltOut').innerHTML = s.out;
+  document.getElementById('fltDesc').innerHTML = s.desc;
+}
+
+/* ── Simulador 2: Decodificador de JWT ── */
+const pintaToken = t => {
+  const p = t.split('.');
+  return '<span style="color:#f38ba8">' + p[0] + '</span>.<span style="color:#cba6f7">' + p[1] + '</span>.<span style="color:#89dceb">' + p[2] + '</span>';
+};
+const HEADER_DEC = '<span class="cmt">// HEADER</span>\n{ <span class="str">"alg"</span>: <span class="str">"HS256"</span>, <span class="str">"typ"</span>: <span class="str">"JWT"</span> }\n\n<span class="cmt">// PAYLOAD</span>\n';
+const payload = (sub, role, iat, exp, iatTxt, expTxt) => HEADER_DEC + `{
+  <span class="str">"iss"</span>: <span class="str">"taskmanager-api"</span>,
+  <span class="str">"sub"</span>: <span class="str">"${sub}"</span>,
+  <span class="str">"roles"</span>: [ <span class="str">"${role}"</span> ],
+  <span class="str">"iat"</span>: <span class="num">${iat}</span>,   <span class="cmt">// ${iatTxt}</span>
+  <span class="str">"exp"</span>: <span class="num">${exp}</span>    <span class="cmt">// ${expTxt}</span>
+}`;
+const JWT_OPS = {
+  ana: {
+    token: TK_ANA,
+    dec: payload('ana@email.com', 'ROLE_USER', 1796940300, 1796947500, '10/12/2026 22:05 UTC (19:05 em Fortaleza)', '11/12/2026 00:05 UTC (2 h depois)'),
+    ver: OK('✔ assinatura HMAC-SHA256 confere\n✔ iss = "taskmanager-api"\n✔ exp ainda no futuro\n') + OUT('→ retorna "ana@email.com"'),
+    desc: '&#x1F539; É o token que o <span class="ic">POST /api/auth/login</span> devolve para a Ana. Repare: e-mail e papel estão legíveis por qualquer um. Por isso não há senha, CPF ou nada sensível no payload.'
+  },
+  admin: {
+    token: TK_ADMIN,
+    dec: payload('admin@email.com', 'ROLE_ADMIN', 1796940300, 1796947500, '10/12/2026 22:05 UTC', '11/12/2026 00:05 UTC'),
+    ver: OK('✔ assinatura confere  ✔ emissor  ✔ validade\n') + OUT('→ retorna "admin@email.com"'),
+    desc: '&#x1F539; Mesmo formato do exemplo do slide (<span class="ic">"sub": "admin@email.com"</span>, <span class="ic">"roles": ["ROLE_ADMIN"]</span>). O header é idêntico ao da Ana; o payload e, por consequência, a assinatura são diferentes.'
+  },
+  adulterado: {
+    token: TK_ADULT,
+    dec: payload('admin@email.com', 'ROLE_ADMIN', 1796940300, 1796947500, 'igual ao da Ana', 'igual ao da Ana'),
+    ver: ERR('✘ com.auth0.jwt.exceptions.SignatureVerificationException:\n  The Token\'s Signature resulted invalid when verified using the Algorithm: HmacSHA256\n') + OUT('→ JwtAuthFilter: catch → requisição segue anônima → 401'),
+    desc: '&#x1F539; Compare com o token do Admin: o <strong>payload é idêntico</strong>, letra por letra. Só a assinatura (em azul) é diferente: é a do token da Ana. Sem o segredo, a Ana não consegue gerar a assinatura certa para o payload novo. <strong>Integridade</strong> garantida.'
+  },
+  expirado: {
+    token: TK_EXP,
+    dec: payload('ana@email.com', 'ROLE_USER', 1796162700, 1796169900, '01/12/2026 22:05 UTC', '02/12/2026 00:05 UTC'),
+    ver: ERR('✘ com.auth0.jwt.exceptions.TokenExpiredException:\n  The Token has expired on 2026-12-02T00:05:00Z.\n') + OUT('→ JwtAuthFilter: catch → requisição segue anônima → 401'),
+    desc: '&#x1F539; A assinatura está perfeita, mas o passo "b. verifica se o token expirou" falha. Com <span class="ic">api.jwt.expiracao-minutos=120</span>, um token vazado só é útil por duas horas. Solução para o cliente: fazer login de novo.'
+  }
+};
+
+function runJwt(op, btn) {
+  document.querySelectorAll('#jwtOps .type-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const data = JWT_OPS[op];
+  document.getElementById('jwtToken').innerHTML = pintaToken(data.token);
+  document.getElementById('jwtDec').innerHTML = data.dec;
+  document.getElementById('jwtVer').innerHTML = data.ver;
+  document.getElementById('jwtDesc').innerHTML = data.desc;
+}
+
+/* ── Simulador 3: Quem pode o quê ── */
+const BEARER = quem => '\n<span class="mtd">Authorization</span>: Bearer ' + curto(quem === 'ana' ? TK_ANA : TK_ADMIN);
+const PRE_DONO = `<span class="ann">@PreAuthorize</span>(<span class="str">"hasRole('ADMIN') or @autorizacao.ehDonoDaTarefa(#id, authentication)"</span>)`;
+const PRE_ADMIN = `<span class="cmt">// UsuarioController</span>
+<span class="ann">@GetMapping</span>
+<span class="ann">@PreAuthorize</span>(<span class="str">"hasRole('ADMIN')"</span>)
+<span class="kw">public</span> <span class="typ">List</span>&lt;<span class="cls">UsuarioResponseDTO</span>&gt; <span class="mtd">listar</span>() { ... }`;
+const LISTAR_REGRA = `<span class="cmt">// TarefaService.listar(filtro, pageable, emailLogado)</span>
+<span class="cls">Usuario</span> logado = <span class="mtd">buscarUsuarioPorEmail</span>(emailLogado);
+<span class="kw">if</span> (logado.<span class="mtd">getPapel</span>() != <span class="typ">Papel</span>.ADMIN) {
+    filtro.<span class="mtd">setUsuarioId</span>(logado.<span class="mtd">getId</span>());   <span class="cmt">// USER só enxerga as próprias</span>
+}`;
+const QP_OPS = {
+  loginErrado: {
+    req: '<span class="kw">POST</span> http://localhost:8080/api/auth/login\n{ <span class="str">"email"</span>: <span class="str">"ana@email.com"</span>, <span class="str">"senha"</span>: <span class="str">"errada"</span> }',
+    regra: `authenticationManager.<span class="mtd">authenticate</span>(...)   <span class="cmt">// DaoAuthenticationProvider</span>
+  → usuarioDetailsService.<span class="mtd">loadUserByUsername</span>(<span class="str">"ana@email.com"</span>)
+  → passwordEncoder.<span class="mtd">matches</span>(<span class="str">"errada"</span>, <span class="str">"$2a$10$..."</span>)  <span class="cmt">// false</span>
+  → <span class="kw">throw</span> <span class="typ">BadCredentialsException</span>
+
+<span class="ann">@ExceptionHandler</span>(<span class="typ">AuthenticationException</span>.<span class="kw">class</span>)   <span class="cmt">// → 401</span>`,
+    resp: HEAD('401 Unauthorized', JSON_CT) + '\n' + ERRO(401, 'Unauthorized', 'E-mail ou senha inválidos', '/api/auth/login'),
+    desc: '&#x1F539; A mensagem é a mesma para e-mail inexistente e para senha errada: o Spring esconde o <span class="ic">UsernameNotFoundException</span> e lança <span class="ic">BadCredentialsException</span> nos dois casos. Assim, um atacante não descobre quais e-mails estão cadastrados.'
+  },
+  anaLista: {
+    req: '<span class="kw">GET</span> {{baseUrl}}/tarefas' + BEARER('ana'),
+    regra: LISTAR_REGRA,
+    resp: HEAD('200 OK', JSON_CT) + `
+{
+  "content": [
+    { "id": 1, "titulo": "Estudar JPA", ..., "usuarioId": 1 },
+    { "id": 2, "titulo": "Escrever consultas JPQL", ..., "usuarioId": 1 },
+    { "id": 3, "titulo": "Revisar relacionamentos", ..., "usuarioId": 1 }
+  ],
+  "page": { "size": 10, "number": 0, "totalElements": 3, "totalPages": 1 }
+}`,
+    desc: '&#x1F539; Mesma rota da <span class="ic">v0.2.0</span>, outra resposta: a lista é filtrada pelo dono do token. Mesmo que a Ana mande <span class="ic">?usuarioId=2</span>, o service sobrescreve o filtro com o id dela.'
+  },
+  adminLista: {
+    req: '<span class="kw">GET</span> {{baseUrl}}/tarefas' + BEARER('admin'),
+    regra: LISTAR_REGRA,
+    resp: HEAD('200 OK', JSON_CT) + `
+{
+  "content": [
+    { "id": 1, "titulo": "Estudar JPA", ..., "usuarioId": 1 },
+    { "id": 2, ... }, { "id": 3, ... }, { "id": 4, ..., "usuarioId": 2 },
+    { "id": 5, ... }, { "id": 6, ... }, { "id": 7, ..., "usuarioId": 3 }, { "id": 8, ... }
+  ],
+  "page": { "size": 10, "number": 0, "totalElements": 8, "totalPages": 1 }
+}`,
+    desc: '&#x1F539; Para o <span class="ic">ADMIN</span>, o filtro de dono não é aplicado: ele vê as 8 tarefas e ainda pode filtrar com <span class="ic">?usuarioId=2</span>. É o "<span class="ic">ROLE_ADMIN</span> (acessa tudo)" do slide.'
+  },
+  anaUsuarios: {
+    req: '<span class="kw">GET</span> {{baseUrl}}/usuarios' + BEARER('ana'),
+    regra: PRE_ADMIN,
+    resp: HEAD('403 Forbidden', JSON_CT) + '\n' + ERRO(403, 'Forbidden', 'Você não tem permissão para acessar este recurso', '/api/v1/usuarios'),
+    desc: '&#x1F539; "Apenas Admin". A Ana está autenticada (passou pelo filtro e pelo <span class="ic">authenticated()</span>), mas não tem <span class="ic">ROLE_ADMIN</span>. Autenticada, porém não autorizada: <strong>403</strong>.'
+  },
+  adminUsuarios: {
+    req: '<span class="kw">GET</span> {{baseUrl}}/usuarios' + BEARER('admin'),
+    regra: PRE_ADMIN,
+    resp: HEAD('200 OK', JSON_CT) + `
+[
+  { "id": 1, "nome": "Ana Souza", "email": "ana@email.com", "tarefas": [ "Estudar JPA", "Escrever consultas JPQL", "Revisar relacionamentos" ] },
+  { "id": 2, "nome": "Bruno Lima", "email": "bruno@email.com", "tarefas": [ "Configurar PostgreSQL", "Montar coleção do Postman", "Preparar apresentação" ] },
+  { "id": 3, "nome": "Leo", "email": "leo@email.com", "tarefas": [ "Configurar Lombok", "Spike para Rag" ] },
+  { "id": 4, "nome": "Admin", "email": "admin@email.com", "tarefas": [ ] }
+]`,
+    desc: '&#x1F539; Mesmo endpoint, outro token: 200. Repare que a senha (hash) não aparece: o <span class="ic">UsuarioResponseDTO</span> nunca teve esse campo. Segurança também é o que o DTO deixa de fora.'
+  },
+  anaDelete4: {
+    req: '<span class="kw">DELETE</span> {{baseUrl}}/tarefas/4' + BEARER('ana'),
+    regra: `<span class="ann">@DeleteMapping</span>(<span class="str">"/{id}"</span>)\n${PRE_DONO}\n<span class="kw">public</span> <span class="typ">ResponseEntity</span>&lt;<span class="typ">Void</span>&gt; <span class="mtd">excluir</span>(<span class="ann">@PathVariable</span> <span class="typ">Long</span> id) { ... }\n\n<span class="cmt">// hasRole('ADMIN') → false · ehDonoDaTarefa(4, ana) → false</span>`,
+    resp: HEAD('403 Forbidden', JSON_CT) + '\n' + ERRO(403, 'Forbidden', 'Você não tem permissão para acessar este recurso', '/api/v1/tarefas/4') + '\n\n' + CMT('-- nenhum DELETE no banco: o método excluir nem foi chamado'),
+    desc: '&#x1F539; Na <span class="ic">v0.2.0</span>, essa requisição apagava a tarefa do Bruno. Agora, a regra de dono barra antes. Com o token do Admin, a mesma requisição responderia <span class="ic">204 No Content</span>.'
+  },
+  anaPost: {
+    req: '<span class="kw">POST</span> {{baseUrl}}/tarefas' + BEARER('ana') + '\n\n{ <span class="str">"titulo"</span>: <span class="str">"Configurar o JWT"</span>, <span class="str">"prioridade"</span>: <span class="str">"ALTA"</span>, <span class="str">"prazo"</span>: <span class="str">"2026-12-10"</span> }',
+    regra: `<span class="cmt">// TarefaController — sem ?usuarioId=</span>
+<span class="cls">TarefaResponseDTO</span> criada = tarefaService.<span class="mtd">criarParaLogado</span>(authentication.<span class="mtd">getName</span>(), dados);`,
+    resp: HEAD('201 Created', JSON_CT) + `
+{
+  "id": 9,
+  "titulo": "Configurar o JWT",
+  "descricao": null,
+  "prioridade": "ALTA",
+  "prazo": "2026-12-10",
+  "concluida": false,
+  "usuarioId": 1,
+  "etiquetas": [ ]
+}`,
+    desc: '&#x1F539; O dono veio do <strong>token</strong> (<span class="ic">usuarioId: 1</span>, a Ana). Antes, com <span class="ic">?usuarioId=2</span>, qualquer um criava tarefas em nome do Bruno. Regra: nunca confie no cliente para dizer quem ele é; use o que o filtro autenticou.'
+  }
+};
+
+function runQp(op, btn) {
+  document.querySelectorAll('#qpOps .type-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const data = QP_OPS[op];
+  document.getElementById('qpReq').innerHTML = data.req;
+  document.getElementById('qpRegra').innerHTML = data.regra;
+  document.getElementById('qpResp').innerHTML = data.resp;
+  document.getElementById('qpDesc').innerHTML = data.desc;
+}
+
+function answer1(i, btn, isCorrect) {
+  const block = document.getElementById('ex1-' + i);
+  const fb = document.getElementById('fb1-' + i);
+  block.querySelectorAll('.choice').forEach(b => b.disabled = true);
+  if (isCorrect) {
+    btn.classList.add('correct');
+    block.classList.add('done');
+    fb.className = 'feedback show ok';
+    fb.textContent = '✓ Correto!';
+    window.score1 = (window.score1 || 0) + 1;
+  } else {
+    btn.classList.add('wrong');
+    fb.className = 'feedback show ko';
+    fb.textContent = '✗ Incorreto. Revise o resumo desta aula.';
+  }
+  document.getElementById('scoreVal1').textContent = window.score1 || 0;
+  document.getElementById('scoreBar1').style.width = ((window.score1 || 0) / 5 * 100) + '%';
+}
+</script>
+
+<script>
+window.addEventListener('DOMContentLoaded', function () {
+  setFltStep(0, document.querySelector('#fltStepper .step-btn.active'));
+  runJwt('ana', document.querySelector('#jwtOps .type-btn.active'));
+  runQp('loginErrado', document.querySelector('#qpOps .type-btn.active'));
+});
+</script>
+</body>
+</html>
